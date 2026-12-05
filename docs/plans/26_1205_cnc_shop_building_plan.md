@@ -1,8 +1,8 @@
 # CNC Shop Management App - Building Plan (Language Assigned)
 
-Summary: 47 tasks. Python: 47. Rust: 0. Python + Rust module: 0.
+Summary: 58 tasks. Python: 58. Rust: 0. Python + Rust module: 0.
 
-Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting.
+Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting. T48 to T58 make the app configurable for other shops.
 
 Defaults used: margin 5 points. Team skill, target hardware: unknown. Scorecard unchanged from the skill. Weights come from the task text only.
 
@@ -331,6 +331,83 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
 ## T47 - End-to-end test quote to cash
+
+- Language: Python
+- Why: Same test tools as the rest of the app.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T48 - Machine configuration
+
+- Language: Python
+- Why: Settings forms for any machine count. Plain records.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T49 - People configuration
+
+- Language: Python
+- Why: Roles, skills, shifts. Plain records and permissions.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T50 - Cavity and load model
+
+- Language: Python
+- Why: Small formulas with limits. Python is easy to test and change.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T51 - Quote labor from attended minutes
+
+- Language: Python
+- Why: Money math on top of the load model.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T52 - Attendance schedule warnings
+
+- Language: Python
+- Why: Overlap checks on a few machines and people.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T53 - Sales tax engine
+
+- Language: Python
+- Why: Rules, dates and rounding need exact decimal math, which Python has built in.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T54 - Accrual month-end entries
+
+- Language: Python
+- Why: Rule-driven entries with auto-reversal. Rules change, so Python is easier.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T55 - Company settings and setup wizard
+
+- Language: Python
+- Why: Forms and defaults.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T56 - Per-company database, license and backup
+
+- Language: Python
+- Why: File handling and key checks with mature Python tools.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T57 - CSV import and demo data
+
+- Language: Python
+- Why: CSV reading is built into Python.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T58 - Two-company test
 
 - Language: Python
 - Why: Same test tools as the rest of the app.
