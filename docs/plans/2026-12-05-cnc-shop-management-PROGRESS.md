@@ -34,6 +34,7 @@
 - [ ] T32 KPI service and dashboard | todo | 2026-12-05
 - [ ] T33 Financial | todo | 2026-12-05
 - [ ] T34 Role permissions and end-to-end test | todo | 2026-12-05
+- [ ] T60 Settings hub for shifts and rates | todo | 2026-12-05
 - [ ] T35 Fixture library | todo | 2026-12-05
 - [ ] T36 Quote fixture option and margin floor | todo | 2026-12-05
 - [ ] T37 Labor capacity for people and machines | todo | 2026-12-05
@@ -79,3 +80,4 @@
 - 2026-12-05: Pricing defaults chosen by Claude at the user's request: $10 per machine per month, $50 monthly minimum, annual = 10 months for 12 ($100 per machine per year, $500 minimum), 14 grace days, trial up to 20 machines. Not market-tested; confidence 0.6. Plan only, no code built.
 - 2026-12-05: Added optional one-time setup fee ($250, default picked by Claude, confidence 0.6) and a separate license manager app (L1-L12, folder license-manager/). Private signing key stays only in the license manager. Plan only, no code built.
 - 2026-12-05: Plan simplified and rewritten with deeper detail. Cut or moved to v2: screens section, column-level data model, duplicate scope lists, bank reconciliation, depreciation, recurring expenses, credit notes, weighted what-if, TV mode, step check-off, license manager L7-L12. Task list is now 65 tasks in 5 milestones with gates (M1 first). Margin is now margin on price. Plan only, no code built.
+- 2026-12-05: Reuse search done. Your existing private repo is TypeScript, Express and PostgreSQL, so the shop app stack changes to that (plan 3A). Confidence 0.8. A new private repo is needed because DaiDieu is public: the file-level reuse map is kept privately, not here. GitHub search: Forge (Apache-2.0, free competitor, checklist only), Carbon (license unclear, reported AGPL, ideas only). Added T60 settings hub for shifts, labor, setup and machine rates (4.20). Plan only, no code built.

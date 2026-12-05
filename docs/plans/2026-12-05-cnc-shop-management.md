@@ -2,7 +2,7 @@
 
 Date: 2026-12-05 (rewritten, simplified, deeper)
 Branch: `claude/cnc-shop-management-lofi2q`
-Code folders when built: `cnc-shop/` (the shop app), `license-manager/` (your private license tool)
+Code location when built: a new PRIVATE repository (recommended name `cnc-shop`) with the shop app in `src/` and the license manager in `license-manager/`. Not this repository: it is public (see section 3A).
 Companion files: `2026-12-05-cnc-shop-management-PROGRESS.md`, `26_1205_cnc_shop_building_plan.md` (language per task)
 
 All dollar amounts, rates, percentages and dates in worked examples are sample numbers to show the math. They are not your rates. Every rate in the real app is a setting you enter.
@@ -33,7 +33,7 @@ Two apps.
 
 | Topic | Default |
 |---|---|
-| Stack | Python 3.11, FastAPI, SQLite (one file per company), server-rendered pages with a little JavaScript. |
+| Stack | TypeScript on Node 18+, Express, PostgreSQL, plain HTML pages with a little JavaScript. Chosen so the plan can reuse your existing private code (section 3A). One PostgreSQL database per company. Replaces the earlier Python and SQLite default. |
 | Machine status | Entered by people on tablets. Automatic machine data is later. |
 | Monthly minimum | $50 (the price of 5 machines). |
 | Annual plan | Pay 10 months, get 12: $100 per active machine per year, minimum $500 per year. |
@@ -43,7 +43,7 @@ Two apps.
 | Margin definition | Margin on price (gross margin), not markup. Price = cost with overhead / (1 - margin). |
 | Payroll | Out of scope. Logged labor hours export to CSV. |
 | Language, units | English first. Inch or metric, set per company. |
-| Tablets | Operators use a tablet or PC browser at each machine. |
+| Tablets | Operators use a tablet or PC browser at each machine. Cameras and scanners need HTTPS, so T19 sets up a local certificate. |
 
 ---
 
@@ -52,7 +52,7 @@ Two apps.
 | Milestone | Tasks | You get | Gate before the next one |
 |---|---|---|---|
 | M1 Shop floor | T1 to T20 | Machine board, jobs with documents, queue, tools, material, shipping, traveler, reports, backup | Run it on your own 9 machines for at least 2 weeks. Write down what you changed. |
-| M2 Quote and operators | T21 to T34 | Quoting, operator screens, capacity, KPIs, job costing | Quote 10 real jobs. Compare to your own numbers. |
+| M2 Quote and operators | T21 to T34, plus T60 | Quoting, operator screens, capacity, KPIs, job costing | Quote 10 real jobs. Compare to your own numbers. |
 | M3 Money | T35 to T47 | Fixtures, purchase orders, bills, invoices, ledger, statements | Run next to your current records for one month-end. Accountant reviews the account setup. |
 | M4 Sellable | T48 to T59 | Configurable machines and people, cavities, tax engine, accrual entries, company setup, license check, two-company test | A second shop installs it from the guide with no help from you. |
 | M5 License manager | L1 to L6 | Issue and renew keys | Issue a trial key, install on a clean PC, see it expire into read-only. |
@@ -63,8 +63,8 @@ Rule: M1 is what you first asked for. Do not start M2 until the M1 gate is passe
 
 ## 3. Conventions that apply to every task
 
-- **Process:** failing test first, minimum code, run the task test and the full suite, run `python tools/nocomments.py check` (no comments or docstrings in code), commit with the PROGRESS update.
-- **Money:** exact decimal math, stored as integer cents or decimals, never floating point. Rounding rule is a company setting.
+- **Process:** failing test first, minimum code, run the task test and the full suite, run `python tools/nocomments.py check` (no comments or docstrings in code; the tool, hook and CI job already exist in both of your repositories), commit with the PROGRESS update.
+- **Money:** exact decimal math. Stored as integer cents or database numeric values. All money math goes through one small money module (built in T22) and never uses JavaScript floating-point math directly. Rounding rule is a company setting.
 - **Time:** stored in UTC, shown in the company time zone. Shift hours drive all finish-time math.
 - **No shop values in code:** no rates, no tax rates, no account numbers, no machine names. Demo data is a separate loadable file.
 - **Audit log:** every create, change, status move and money posting records user, time, old value, new value.
@@ -75,9 +75,57 @@ Rule: M1 is what you first asked for. Do not start M2 until the M1 gate is passe
 
 ---
 
+## 3A. Reuse of your own existing code
+
+A search of your other repositories found a private TypeScript, Express and PostgreSQL manufacturing app. Its generic parts can be reused: login and roles, audit trail, stock ledger with lots, jobs with a material shortfall check, downtime events, cavities per station, file uploads, spreadsheet import with a dry run, backup and restore, camera scanning and photos, CI and the no-comments hook. Not reusable and still new work: accounting, quoting, shift-based finish times and licensing.
+
+The file-by-file reuse map is kept in a private document, not in this public repository. Rule for every task: copy or adapt existing code first, and write new code only for what is missing.
+
+**Three things to settle before building**
+
+1. **Repository.** This repository is public. Code copied from a private repository must never go into a public one. Create a new private repository for the product and move these plan files there.
+2. **Stack.** Reuse means TypeScript, Node, Express and PostgreSQL, not the Python and SQLite default used in earlier drafts. PostgreSQL is a heavier install for a small shop, so T19 and T55 include an install script and guide. The language-picker file for this plan is superseded for the shop app.
+3. **Your right to reuse.** Confirm the existing code is yours to put in a product you sell.
+
+**Strip before copying:** any customer, part number, supplier, location, user, logo, text, seed data or import file that belongs to another business. A name search must find nothing from the old project in the new repository (checked in T1 and T59).
+
+---
+
+## 3B. Reuse map: open-source projects on GitHub
+
+Searched GitHub (repository search, plus web search for the projects that search surfaced). I cloned only the documentation repository of Forge and read only its docs. I did not read any other project's code, and I could not check the quality of any of them. Licenses below are what GitHub or the project page shows: verify each LICENSE file before you copy anything.
+
+| Project | What it is | License shown | Fit | Verdict |
+|---|---|---|---|---|
+| `armoryworks/forge` (code in forge-api .NET 10, forge-ui Angular 21, forge-db PostgreSQL 18) | Free, self-hosted ERP and MES for job shops: leads, quotes, sales orders, jobs, kanban shop floor, time tracking, inventory, purchasing, shipping, invoicing, payments, returns. Works with QuickBooks or alone. About 1 star, last pushed 2026-12-01. | Apache-2.0 | The closest existing product to what you are building. Different stack (.NET, Angular), a Docker Compose install with several containers (4 GB RAM minimum, 8 GB or more recommended), so a poor code base for a small shop to install. | Do not build on it. Use its docs as a checklist (below). Treat it as a free competitor. |
+| `crbnos/carbon` | Open-source manufacturing ERP, MES and QMS with quoting, MRP, inventory, shop floor, quality. TypeScript, about 2,900 stars, active. | GitHub shows no recognized license. A derived repository describes it as AGPL-3.0. | Largest and most active. If it is AGPL, using its code would require you to publish your source to your users, which conflicts with selling the app. | Study ideas only. Do not copy code. Read its LICENSE before anything else. |
+| `armoryworks/forge-test` | About 120 user test scenarios for Forge, from an empty database to the first production run | Apache-2.0 | Ready-made scenario ideas for our end-to-end tests | Mine for test ideas (T20, T34, T47, T59) |
+| `factorysemantics/factorysemantics-mes` | Python MES, OPC UA in, OEE | Apache-2.0 | Later phase: automatic machine data. 21 stars. | v2 candidate. Unchecked. |
+| `mtconnect/cppagent` | The MTConnect agent in C++, widely used | Apache-2.0 | Later phase: reading status from machines. Whether each of your controls supports it must be checked per machine. | v2 candidate |
+| `point85/mes-ai`, `point85/oee` | MES framework and OEE designer | No license shown for mes-ai | Without a license the code cannot be reused | Ideas only |
+| `TrakHound/TrakHound-DeviceMonitor` | MTConnect dashboard, C#, last pushed 2017 | GPL-3.0 | Old and GPL | Skip |
+| `frappe/erpnext` | Full ERP, about 41,900 stars | GPL-3.0 | GPL does not fit a closed product, and it is far larger than needed | Skip. Possibly study its accounting design. |
+| `gbowne1/ShopMRP` | MRP for job and machine shops, JavaScript, 6 stars, last pushed 2023 | MIT | Small and old | Skip |
+| Small TypeScript ledger and money libraries (for example `DaricLabs/ledger`, `sifXt/money-utils`) | Ledger and money helpers with 0 to 4 stars | MIT | Too new to trust, and the money module and ledger are small | Write our own with the worked examples as tests. At T22 pick a widely used, maintained library only if one is clearly better. |
+
+**What the Forge docs add to our checklist** (from `docs/functional-reference` and `docs/delivery/in-progress/costing-overhead-pricing`: estimates, quotes, scheduling with work centers and shifts, sales tax, time tracking, scanning, lots, OEE, costing and overhead absorption). We already cover most of it. Gaps worth a look:
+
+1. **Sales orders.** A customer PO with several lines, each becoming a job. Today a won quote becomes one job.
+2. **Customer returns.** A returned shipment, with a reason and a credit or rework job.
+3. **Work centers.** Grouping machines (a lathe cell, a mill cell) for scheduling and shifts. Our machine groups cover this.
+4. **Overhead absorption.** Forge's spec treats overhead as pools absorbed per machine hour with variance at period close. Our overhead modes (percent of direct cost, or per machine hour) are the simple version of this. Read their spec before building T60 and T54.
+5. **Leads and a customer pipeline.** Not needed for a 5-person shop.
+6. **Payroll, leave, EDI, AI, chat.** Not needed.
+
+**Where you stand against Forge.** Forge is free, so a $10 per machine price has to be earned by what Forge lacks for a small shop: a simple install (no Docker, no several-container stack), accounting built in rather than tied to QuickBooks, setup help, and a price by machine count. This is a sales question for you, not a build question.
+
+---
+
 ## 4. Modules in detail
 
 ### 4.1 Machines (T3, T48)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 **Fields:** name, type (from a company-editable list: lathe, vertical mill, horizontal mill, 5-axis, swiss, other), make, model, control, axes, work envelope, hourly machine rate, display order and group, active or retired.
 
@@ -95,6 +143,8 @@ Rule: M1 is what you first asked for. Do not start M2 until the M1 gate is passe
 
 ### 4.2 People and roles (T16, T49)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 **Fields:** name, one or more roles, PIN (operators) or password (office), weekly shift pattern, time off, labor rate (Admin only), machine certifications (run, setup).
 
 **Rules**
@@ -106,6 +156,8 @@ Rule: M1 is what you first asked for. Do not start M2 until the M1 gate is passe
 **Done when:** an Operator cannot open a quote, a price or a rate by typing the URL, and gets a plain refusal.
 
 ### 4.3 Shift calendar and finish-time calculation (T4, T8)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 **Calendar:** weekly pattern per company, per machine group, or per person, plus exception days (holiday, overtime). Default is one pattern for the whole company `[shift hours]`.
 
@@ -129,6 +181,8 @@ next_start    = finish + changeover_min_of_next_job
 **Done when:** tests cover a job that spans a weekend, a holiday exception, a mid-run pause, and an unattended run past shift end.
 
 ### 4.4 Jobs (T5, T10, T14)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 **Fields**
 - Identity: job number (auto, sequence per company), customer, part number, part name, revision, PO number.
@@ -165,6 +219,8 @@ next_start    = finish + changeover_min_of_next_job
 
 ### 4.5 Documents and revisions (T6, T30)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - Kinds: drawing, blueprint, setup sheet, photo, certificate, program note.
 - Uploading a new file for the same kind creates revision B, C and so on. The old revision is marked Superseded and stays readable by Office only.
 - The operator screen shows only the latest revision, with a banner that names the revision and upload date.
@@ -194,6 +250,8 @@ next_start    = finish + changeover_min_of_next_job
 
 ### 4.8 Tool control (T12)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - **Tool master:** code, type, size, holder, supplier, cost, storage location, minimum stock, life limit (parts or minutes), life used.
 - **Job tool list:** tool code, tool number in the program, offset note.
 - **Checkout and return:** who took which tool to which machine and job. Open checkouts older than a shift are flagged.
@@ -205,6 +263,8 @@ next_start    = finish + changeover_min_of_next_job
 
 ### 4.9 Raw stock material (T13)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - **Material master:** grade, shape, size, unit (inch or mm, feet or meters, pounds or kg), supplier, cost per unit, minimum stock.
 - **Lots:** lot or heat number, received date, quantity on hand, location, certificate file (stored as uploaded, not interpreted).
 - **Moves:** receive, issue to job, return from job, scrap, adjust. Every move is logged with who and why. Quantity never goes below zero without an Admin adjustment.
@@ -215,6 +275,8 @@ next_start    = finish + changeover_min_of_next_job
 
 ### 4.10 Shipping (T15)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - Create a shipment from a Completed job: quantity, boxes, weight, carrier, tracking number, ship date, customer PO.
 - Partial shipments are allowed. Shipped quantity cannot exceed made quantity. The job becomes Shipped when the sum equals the ordered quantity.
 - Packing list print view: customer, ship-to, job, part, revision, quantity, boxes, weight.
@@ -224,6 +286,8 @@ next_start    = finish + changeover_min_of_next_job
 **Done when:** tests prove partial shipments, the over-ship refusal, and the job status change.
 
 ### 4.11 Cavities, loads and unattended time (T50, T52)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 Unattended time depends on the job, not just the machine.
 
@@ -256,6 +320,8 @@ attended_share     = attended_per_load / cycle_min_per_load
 
 ### 4.12 Purchasing (T39)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - **Vendors:** name, contact, terms.
 - **Purchase requests:** made automatically from short material, tools below minimum, and won quotes. Status: Open, Ordered, Cancelled.
 - **Purchase orders:** built from requests, one vendor per PO, lines of kind material, tool, fixture material or outside service. Status: Draft, Sent, Partly received, Received, Closed.
@@ -278,7 +344,7 @@ tool_cost      = qty * sum(tool_price / tool_life_parts)
 outside_cost   = sum of outside services
 fixture_cost   = per fixture pricing mode (below)
 direct_cost    = labor + machine + material + tool + outside + fixture_absorbed
-cost_with_oh   = direct_cost * (1 + overhead_pct)
+cost_with_oh   = direct_cost + overhead   (overhead is a percent of direct cost or an amount per machine hour, chosen per company in 4.20)
 price          = cost_with_oh / (1 - margin_pct)
 unit_price     = price / qty
 ```
@@ -321,6 +387,8 @@ The app keeps full precision and rounds only the shown amounts, so a displayed l
 **Done when:** tests reproduce the worked example to the cent, the sensitivity line, each fixture mode, the margin warning and block, revision freezing and the won-quote conversion.
 
 ### 4.14 Operator screens (T27 to T30)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 For a tablet at the machine: large buttons, high contrast, few taps, usable with gloves.
 
@@ -371,6 +439,8 @@ For a tablet at the machine: large buttons, high contrast, few taps, usable with
 
 ### 4.17 Accounting, accrual basis (T38 to T47, T54)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 **Ledger rules**
 - Double entry. The app refuses an entry whose debits do not equal credits.
 - Entries are never edited or deleted. Fix with a reversing entry. Every entry shows its source (invoice, bill, receipt, stock move, manual).
@@ -420,6 +490,8 @@ Payroll is outside the app. The accountant records wages once a month (Debit wag
 
 ### 4.18 Configuration and many shops (T55 to T57, T59)
 
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
 - **Company settings:** name, logo, address, currency, units, date and number format, time zone, language, fiscal year start, accounting basis (accrual), rounding rules.
 - **Setup wizard (first run):** company info, units, shifts, machines, people, tax codes, chart template, rates, license key. Every step can be skipped and finished later from a checklist.
 - **Import:** CSV for machines, customers, materials, tools, vendors, open jobs, tax codes. A dry run shows errors before anything is saved.
@@ -431,6 +503,8 @@ Payroll is outside the app. The accountant records wages once a month (Debit wag
 **Done when:** the two-company test (T59) runs a 3-machine, 2-person shop and a 20-machine, 30-person shop with different units, tax and currency, and proves no data crosses.
 
 ### 4.19 Licensing (T58 and L1 to L6)
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
 
 **License contents (signed):** format version, key ID, company name, machine limit, plan (trial, monthly, annual), start date, end date. No other personal data.
 
@@ -469,6 +543,46 @@ Payroll is outside the app. The accountant records wages once a month (Debit wag
 
 **Done when:** a key from L5 is accepted by T58 on a clean install, expires into grace and then read-only on schedule, and a renewal key restores full use.
 
+### 4.20 Settings every shop controls: shifts, labor, setup and machine rates (T4, T21, T60, T48, T49)
+
+Nothing in this section has a built-in value. Each shop enters its own. Until a needed setting exists the app says exactly which one is missing and never guesses.
+
+**Reuse:** existing code in your private repository where it fits (see 3A). The detailed map is kept privately.
+
+**Shifts**
+- A shift has a name, days of the week, start time, end time and unpaid breaks. A day can have several shifts.
+- A shift applies to everyone, to a machine group, or to a single person. The most specific one wins.
+- Exceptions: holidays, overtime days, shut-down days, a person's time off.
+- The finish-time walker (4.3) skips breaks, nights and holidays. Capacity (4.15) uses the same shifts.
+- Optional night or overtime premium `[premium %]` per shift, used by quotes and job costing when set.
+- Unattended running is separate: a machine may keep running after a shift ends, up to its own limit (4.11).
+
+**Rates (all in a dated rate card)**
+
+| Rate | Meaning |
+|---|---|
+| Labor rate | Per role (operator, setup person, programmer, inspector). A single person can have an override. |
+| Setup rate | Hourly rate for setup and change-over labor. Often differs from run labor. |
+| Machine rate | Per machine, per hour. Each machine type has a default, and a machine inherits it until you override it. |
+| Overhead | Either a percent of direct cost, or an amount per machine hour. One mode per company. |
+| Margin | Percent of price. Plus a minimum margin that triggers the quote warning. |
+| Scrap allowance | Percent added to material. |
+| Fixture rates | Hourly rates for fixture design and build. |
+| Outside services markup | Percent added to outside services, may be zero. |
+| Rounding | Per line or per quote. |
+
+**Rules**
+- Rate lookup order: a value typed on the quote line, then the person or machine override, then the machine type default, then the rate card. If nothing is found the quote cannot be priced.
+- A rate card has an effective date. Editing a rate creates the next card, so history is kept. A new card can start as a copy of the current one, or as the current one raised by a percent.
+- Two cards can be compared side by side before one is activated.
+- Every quote stores a snapshot of the rates it used. Job costing uses the rate in effect on the day the work was done, and compares to the quote snapshot, so a later rate change never rewrites an old quote.
+- Only Admin and Accounting edit rates. Office sees them. Operators never do.
+- A setup checklist lists which of shifts, labor rates, setup rate, machine rates, overhead and margin are still empty, and it blocks the first quote until they are filled.
+
+**Worked example (sample numbers).** Lathe type default $28 per hour. Lathe L2 has an override of $34. A new lathe L5 added in March shows $28 until someone overrides it. A new card dated 1 January raises the labor rate. A quote saved in December still shows the December rate. A job run in January is costed at the January labor rate and compared with the December quote, so the report shows the rate change as its own variance line.
+
+**Done when:** tests cover the lookup order, inheritance from the machine type, card history with effective dates, the quote snapshot staying unchanged after a rate change, the "missing setting" message for each missing rate, and overhead in both modes.
+
 ---
 
 ## 5. Data model (entities, not columns)
@@ -485,7 +599,8 @@ Exact columns are decided inside each task's tests. This list fixes the entities
 | Material | material, stock lot, stock move, allocation | Stock moves are append-only. Quantity is the sum of moves. |
 | Shipping | shipment, shipment line | Shipped quantity cannot exceed made quantity. |
 | Operators | labor entry, downtime event, scrap entry, help call | Labor entries close at shift end. |
-| Quoting | rate card (dated), quote, quote revision, quote line, quote line tool, quote cost snapshot, fixture, quote line fixture | A sent revision is frozen. Rates are versioned by date. |
+| Settings | shift, shift break, shift exception, shift scope, rate card (dated), rate, machine type default rate, person rate override | Cards are never edited, only superseded. Quotes keep a snapshot. |
+| Quoting | rate card snapshot, quote, quote revision, quote line, quote line tool, quote cost snapshot, fixture, quote line fixture | A sent revision is frozen. Rates are versioned by date. |
 | Purchasing | vendor, purchase request, purchase order, purchase order line, receipt | Receipts add stock and post to the ledger. |
 | Accounting | account, account role map, journal entry, journal line, accounting period, invoice, invoice line, payment, bill, expense, tax code, tax jurisdiction, customer tax exemption, adjusting entry (accrual, prepaid) | Entries balance and are never edited. Locked periods refuse posts. |
 | Licensing (shop) | license record, public key, last-seen date | Public keys only in the shop app. |
@@ -498,18 +613,19 @@ Exact columns are decided inside each task's tests. This list fixes the entities
 ```
 Browser (office PCs, operator tablets, wall screen)
         |
-   FastAPI app (cnc-shop/app)
-     routers:   machines, jobs, queue, board, tools, material, shipping,
-                quotes, operator, capacity, kpi, accounting, purchasing,
-                settings, license
+   Express app (src/server), HTTPS on the shop network
+     departments (each registers itself): machines, jobs, queue, board, tools,
+                material, shipping, quotes, operator, capacity, kpi, accounting,
+                purchasing, settings, license
+     core (copied from your existing private repo): db, auth, sessions, roles, audit trail, uploads
      services:  shifts and finish time, load model, inventory, quote calculator,
-                capacity, kpi, job costing, ledger and postings, tax engine,
-                license check
+                money module, capacity, kpi, job costing, ledger and postings,
+                tax engine, license check
         |
-   SQLite (one file per company) + uploads folder + daily backup
+   PostgreSQL (one database per company) + uploads folder + daily backup
 ```
 
-- Services are plain functions, tested without a browser. Routers stay thin.
+- Services are plain functions, tested without a browser. Routes stay thin. Tests run against a throwaway database per run, copied from the existing test runner.
 - The finish-time walker, quote calculator, load model, tax engine and ledger are pure functions with fixed test cases from this plan's worked examples.
 - The license manager is a separate small app with its own database, sharing only the license format library from L1.
 
@@ -517,103 +633,104 @@ Browser (office PCs, operator tablets, wall screen)
 
 ## 7. Tasks with a "done when" for each
 
-Run command for a task: `python -m pytest cnc-shop/tests/<file> -q` (license manager: `license-manager/tests/<file>`). After each task: full suite and `python tools/nocomments.py check`.
+Run command for one task: `node --import tsx --test tests/cnc/<file>` (confirm the exact form in T1). Full suite: `npm test`. License manager tests live in `license-manager/tests/`. After each task: full suite and `python tools/nocomments.py check`.
 
 ### M1 Shop floor
 
 | ID | Task | Done when | Test file |
 |---|---|---|---|
-| T1 | Skeleton: FastAPI app, SQLite setup, health route, test config, folder layout | Health route returns OK, test DB is created and removed per test | test_health.py |
-| T2 | Data model and migrations for M1 entities | Fresh DB builds from migrations, a second run changes nothing, foreign keys enforced | test_models.py |
-| T3 | Machines: demo seed (4 lathes, 5 vertical mills), list, update status | Seed creates 9, status change is logged, retired machine hidden from board | test_machines.py |
-| T4 | Shift calendar and finish-time walker | Worked example in 4.3 gives Wednesday 10:00 and 11:30; weekend, holiday, pause cases pass | test_scheduler.py |
-| T5 | Jobs: create, edit, validate, status machine | Every row of the 4.4 table has an allowed and a refused test | test_jobs.py |
-| T6 | Documents: upload, revisions, superseded flag | Revision B hides A from operators, file hash stored, nothing overwritten | test_documents.py |
-| T7 | Queue: assign, reorder, chained start times with change-over | Moving a job updates both queues and finish times | test_queue.py |
-| T8 | Job run events: start, pause, resume, count, finish, recompute | Finish moves with each event, open pause pushes finish out | test_job_events.py |
-| T9 | Machine board page and JSON feed, late flag, 10-second refresh | Feed equals card values for a seeded shop, Late flag shows hours late | test_board.py |
-| T10 | Job form and job list pages | Create and edit through the form, validation messages show | test_job_pages.py |
-| T11 | Schedule page with drag reorder | Drag posts the same move action as T7, preview shows lateness change | test_schedule_page.py |
-| T12 | Tool control | Life accumulates per job, 80% and 100% thresholds fire once, retired tool blocks readiness | test_tools.py |
-| T13 | Material control | Reserved stock cannot be taken, return restores lot, issue cost matches rule | test_material.py |
-| T14 | Job readiness check | Each of the six checks fails and passes independently and is listed by name | test_readiness.py |
-| T15 | Shipping | Partial shipments work, over-ship refused, job becomes Shipped at full quantity, packing list prints | test_shipping.py |
-| T16 | Users, roles, login, audit log | Lockout after 5 tries, operator cannot open cost screens, audit rows written | test_auth.py |
-| T17 | Job traveler print view | Prints drawing revision, setup text, tools, material, fixture on one page | test_traveler.py |
-| T18 | Reports: due this week, late jobs, utilization by day, low stock, shipments by date | Each report matches hand counts on seeded data | test_reports.py |
-| T19 | Backup script, restore, run guide | Backup then restore into a clean folder gives identical data | test_backup.py |
+| T1 | Skeleton in the new private repo: copy core from your existing private repo (database layer, migrations, test runner, logs, module registry, CI, hooks), health route, strip check for names from the old project | Health route returns OK, test database is created and dropped per run, a name search for the old project finds nothing | health.test.ts |
+| T2 | Migrations for M1 entities (copy the migrate runner, write new SQL files) | Fresh database builds from migrations, a second run changes nothing, foreign keys enforced | models.test.ts |
+| T3 | Machines: demo seed (4 lathes, 5 vertical mills), list, update status | Seed creates 9, status change is logged, retired machine hidden from board | machines.test.ts |
+| T4 | Shift calendar and finish-time walker | Worked example in 4.3 gives Wednesday 10:00 and 11:30; weekend, holiday, pause cases pass | scheduler.test.ts |
+| T5 | Jobs: create, edit, validate, status machine | Every row of the 4.4 table has an allowed and a refused test | jobs.test.ts |
+| T6 | Documents: upload, revisions, superseded flag | Revision B hides A from operators, file hash stored, nothing overwritten | documents.test.ts |
+| T7 | Queue: assign, reorder, chained start times with change-over | Moving a job updates both queues and finish times | queue.test.ts |
+| T8 | Job run events: start, pause, resume, count, finish, recompute | Finish moves with each event, open pause pushes finish out | job_events.test.ts |
+| T9 | Machine board page and JSON feed, late flag, 10-second refresh | Feed equals card values for a seeded shop, Late flag shows hours late | board.test.ts |
+| T10 | Job form and job list pages | Create and edit through the form, validation messages show | job_pages.test.ts |
+| T11 | Schedule page with drag reorder | Drag posts the same move action as T7, preview shows lateness change | schedule_page.test.ts |
+| T12 | Tool control (ledger and scanner reused) | Life accumulates per job, 80% and 100% thresholds fire once, retired tool blocks readiness, scanning a tool code checks it out | tools.test.ts |
+| T13 | Material control (ledger, lots, checkout and scanner reused) | Reserved stock cannot be taken, return restores lot, issue cost matches rule, scanning a lot label finds the lot | material.test.ts |
+| T14 | Job readiness check | Each of the six checks fails and passes independently and is listed by name | readiness.test.ts |
+| T15 | Shipping | Partial shipments work, over-ship refused, job becomes Shipped at full quantity, packing list prints | shipping.test.ts |
+| T16 | Users, roles, login, audit log | Lockout after 5 tries, operator cannot open cost screens, audit rows written | auth.test.ts |
+| T17 | Job traveler print view | Prints drawing revision, setup text, tools, material, fixture on one page | traveler.test.ts |
+| T18 | Reports: due this week, late jobs, utilization by day, low stock, shipments by date | Each report matches hand counts on seeded data | reports.test.ts |
+| T19 | Backup, restore and verify scripts, health check, local HTTPS certificate, pm2 start, desktop shortcut, install guide (all copied or adapted, see 3A) | Backup then restore into a clean database gives identical data, restore test passes, app restarts after a reboot | backup.test.ts |
 | T20 | End-to-end: create job, queue, run, ship | Whole path passes on the seeded shop | all tests |
 
 ### M2 Quote and operators
 
 | ID | Task | Done when | Test file |
 |---|---|---|---|
-| T21 | Customers and rate cards (dated, no defaults) | Rates saved with effective date, the right card is used by date | test_rates.py |
-| T22 | Quote calculator service | The 4.13 example matches to the cent for every line | test_quote_calc.py |
-| T23 | Quote records: lines, quantity breaks, revisions, status, lost reason | Sent revision is frozen, edit creates the next revision | test_quotes.py |
-| T24 | Material and tool cost lookup from stock and tool masters | Costs update from the latest lot and tool price | test_quote_costs.py |
-| T25 | Quote print view | Shows price per break, lead time, validity, terms; shows no cost lines | test_quote_print.py |
-| T26 | Won quote to job and purchase requests | All fields copied, requests created only for the shortfall | test_quote_convert.py |
-| T27 | Operator login and My machine | Shows current and next jobs, loads left and next visit time | test_operator_home.py |
-| T28 | Job log in/out with labor entries | Clock books to person, job, machine; auto-close at shift end flags review | test_labor.py |
-| T29 | Status report: parts, scrap, downtime reason, pause, help call | Each report updates the board and the KPI inputs | test_operator_status.py |
-| T30 | Setup instruction screen and blueprint viewer with revision guard | Latest revision only, revision-changed prompt appears | test_operator_docs.py |
-| T31 | Capacity planning service and screen | The 4.15 example gives 83% machines, 130% people, names people | test_capacity.py |
-| T32 | KPI service and dashboard (8 KPIs) | Each KPI matches a hand-calculated case | test_kpi.py |
-| T33 | Job costing, margin, revenue, WIP, quoted vs actual, CSV export | Actual vs quote variance correct on a seeded job | test_finance.py |
+| T21 | Customers and rate cards (dated, no defaults, copy of masterData patterns) | Rates saved with effective date, the right card is used by date | rates.test.ts |
+| T22 | Quote calculator service | The 4.13 example matches to the cent for every line | quote_calc.test.ts |
+| T23 | Quote records: lines, quantity breaks, revisions, status, lost reason | Sent revision is frozen, edit creates the next revision | quotes.test.ts |
+| T24 | Material and tool cost lookup from stock and tool masters | Costs update from the latest lot and tool price | quote_costs.test.ts |
+| T25 | Quote print view | Shows price per break, lead time, validity, terms; shows no cost lines | quote_print.test.ts |
+| T26 | Won quote to job and purchase requests | All fields copied, requests created only for the shortfall | quote_convert.test.ts |
+| T27 | Operator login and My machine | Shows current and next jobs, loads left and next visit time | operator_home.test.ts |
+| T28 | Job log in/out with labor entries | Clock books to person, job, machine; auto-close at shift end flags review | labor.test.ts |
+| T29 | Status report: parts, scrap, downtime reason, pause, help call | Each report updates the board and the KPI inputs | operator_status.test.ts |
+| T30 | Setup instruction screen and blueprint viewer with revision guard | Latest revision only, revision-changed prompt appears | operator_docs.test.ts |
+| T31 | Capacity planning service and screen | The 4.15 example gives 83% machines, 130% people, names people | capacity.test.ts |
+| T32 | KPI service and dashboard (8 KPIs) | Each KPI matches a hand-calculated case | kpi.test.ts |
+| T33 | Job costing, margin, revenue, WIP, quoted vs actual, CSV export | Actual vs quote variance correct on a seeded job | finance.test.ts |
 | T34 | Role rules for cost and price; end-to-end quote to ship | Operator sees no money anywhere, full path passes | all tests |
+| T60 | Settings hub (4.20): shift editor with breaks, holidays and scopes; rate cards for labor by role, setup, machine by machine with type default, overhead mode, margin, scrap; history, copy, compare, quote snapshot, missing-setting guard. Build right after T21. | Lookup order, inheritance, effective dates, snapshots and missing-setting messages all pass | settings_hub.test.ts |
 
 ### M3 Money
 
 | ID | Task | Done when | Test file |
 |---|---|---|---|
-| T35 | Fixture library | Create, link to part and customer, reuse on a second job | test_fixtures.py |
-| T36 | Quote fixture option, three pricing modes, margin floor, sensitivity line | Charge, Spread, Absorb give the stated totals; the 8% to 3.9% example appears | test_quote_fixture.py |
-| T37 | Labor capacity from computed attended time | People load uses attended minutes, tighter limit named | test_labor_capacity.py |
-| T38 | Chart of accounts, account roles, ledger, balance rule, reversal, period lock | Unbalanced entry refused, reversal nets to zero, locked period refuses | test_ledger.py |
-| T39 | Vendors, purchase requests, purchase orders, receiving | Two-part receipt updates stock and remaining quantity | test_purchase_orders.py |
-| T40 | Vendor bills, payables, payments out, aging | Bill from receipt clears Received-not-billed; aging buckets correct | test_payables.py |
-| T41 | Tax codes (empty start), invoices from shipments, fixture line, print view | Invoice totals right, gapless numbers, void keeps the number | test_invoices.py |
-| T42 | Receivables: payments in, partial payments, aging | Partial payment leaves the right balance, aging correct | test_receivables.py |
-| T43 | Automatic postings (all rows of the 4.17 table) | Each event produces the stated balanced entry | test_postings.py |
-| T44 | Expenses (one-off entries with receipt file) | Expense posts to the chosen account and payables or bank | test_expenses.py |
-| T45 | Financial statements and tax report | Trial balance sums to zero, P&L and balance sheet tie to ledger | test_statements.py |
-| T46 | Accounting roles and CSV export | Only Admin and Accounting open the ledger; export matches ledger totals | test_accounting_access.py |
+| T35 | Fixture library | Create, link to part and customer, reuse on a second job | fixtures.test.ts |
+| T36 | Quote fixture option, three pricing modes, margin floor, sensitivity line | Charge, Spread, Absorb give the stated totals; the 8% to 3.9% example appears | quote_fixture.test.ts |
+| T37 | Labor capacity from computed attended time | People load uses attended minutes, tighter limit named | labor_capacity.test.ts |
+| T38 | Chart of accounts, account roles, ledger, balance rule, reversal, period lock | Unbalanced entry refused, reversal nets to zero, locked period refuses | ledger.test.ts |
+| T39 | Vendors, purchase requests, purchase orders, receiving | Two-part receipt updates stock and remaining quantity | purchase_orders.test.ts |
+| T40 | Vendor bills, payables, payments out, aging | Bill from receipt clears Received-not-billed; aging buckets correct | payables.test.ts |
+| T41 | Tax codes (empty start), invoices from shipments, fixture line, print view | Invoice totals right, gapless numbers, void keeps the number | invoices.test.ts |
+| T42 | Receivables: payments in, partial payments, aging | Partial payment leaves the right balance, aging correct | receivables.test.ts |
+| T43 | Automatic postings (all rows of the 4.17 table) | Each event produces the stated balanced entry | postings.test.ts |
+| T44 | Expenses (one-off entries with receipt file) | Expense posts to the chosen account and payables or bank | expenses.test.ts |
+| T45 | Financial statements and tax report | Trial balance sums to zero, P&L and balance sheet tie to ledger | statements.test.ts |
+| T46 | Accounting roles and CSV export | Only Admin and Accounting open the ledger; export matches ledger totals | accounting_access.test.ts |
 | T47 | End-to-end: quote with fixture, win, PO, receive, run, ship, invoice, pay, statements | Full path passes and the ledger balances | all tests |
 
 ### M4 Sellable
 
 | ID | Task | Done when | Test file |
 |---|---|---|---|
-| T48 | Machine configuration: any count, types, limits, rates, status list | Board adapts to 3, 9 and 30 machines | test_machine_config.py |
-| T49 | People configuration: roles, certifications, shifts, permissions | Uncertified assignment warns, permission edits take effect | test_people_config.py |
-| T50 | Cavity and load model | Each limit binds in some test, 4-hour cap holds, 4.11 example matches | test_load_model.py |
-| T51 | Quote labor from attended minutes and the 1, 2, 4 cavity comparison | Unit price falls with cavities as the formulas say | test_quote_cavities.py |
-| T52 | Attendance warnings: return time, two machines at once, nobody certified | Overlap case warns, no-overlap case does not | test_attendance_schedule.py |
-| T53 | Sales tax engine: many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding, CSV import | The 4.17 example gives $71.00 of tax; expired exemption stops applying | test_tax_engine.py |
-| T54 | Accrual month-end entries: accrued expenses with auto-reversal, prepaid with monthly release | Reversal on day 1, prepaid fully released after its term | test_accrual.py |
-| T55 | Company settings and setup wizard | Wizard completes with steps skipped and resumed | test_company_settings.py |
-| T56 | Per-company database and uploads, per-company backup, restore, data export | Two folders stay separate, restore matches export | test_multi_company.py |
-| T57 | CSV import with dry run, demo data and wipe | Bad rows reported before any save, wipe removes only demo rows | test_import_demo.py |
-| T58 | License check by machine count, trial, grace, read-only, clock safety | All four states reached by moving the date, limit blocks adding a machine | test_license.py |
-| T59 | Two-company test: 3 machines and 2 people vs 20 machines and 30 people | Different units, tax, currency; no data crosses | all tests |
+| T48 | Machine configuration: any count, types, limits, rates, status list | Board adapts to 3, 9 and 30 machines | machine_config.test.ts |
+| T49 | People configuration: roles, certifications, shifts, permissions | Uncertified assignment warns, permission edits take effect | people_config.test.ts |
+| T50 | Cavity and load model | Each limit binds in some test, 4-hour cap holds, 4.11 example matches | load_model.test.ts |
+| T51 | Quote labor from attended minutes and the 1, 2, 4 cavity comparison | Unit price falls with cavities as the formulas say | quote_cavities.test.ts |
+| T52 | Attendance warnings: return time, two machines at once, nobody certified | Overlap case warns, no-overlap case does not | attendance_schedule.test.ts |
+| T53 | Sales tax engine: many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding, CSV import | The 4.17 example gives $71.00 of tax; expired exemption stops applying | tax_engine.test.ts |
+| T54 | Accrual month-end entries: accrued expenses with auto-reversal, prepaid with monthly release | Reversal on day 1, prepaid fully released after its term | accrual.test.ts |
+| T55 | Company settings and setup wizard | Wizard completes with steps skipped and resumed | company_settings.test.ts |
+| T56 | Per-company database and uploads, per-company backup, restore, data export | Two folders stay separate, restore matches export | multi_company.test.ts |
+| T57 | CSV and spreadsheet import with dry run (adapt the existing import script), demo data and wipe | Bad rows reported before any save, wipe removes only demo rows | import_demo.test.ts |
+| T58 | License check by machine count, trial, grace, read-only, clock safety | All four states reached by moving the date, limit blocks adding a machine | license.test.ts |
+| T59 | Two-company test: 3 machines and 2 people vs 20 machines and 30 people | Different units, tax, currency, time zone, shifts and rates; no data crosses; no names from the old project anywhere | all tests |
 
 ### M5 License manager
 
 | ID | Task | Done when | Test file |
 |---|---|---|---|
-| L1 | License format and signing library, shared with T58 | Signed key verifies; edited key, wrong key ID, bad version all fail | test_license_format.py |
-| L2 | App skeleton: database, owner login, private key stored encrypted | Wrong passphrase cannot sign, right one can | test_skeleton.py |
-| L3 | Customers | Create, edit, list, search | test_customers.py |
-| L4 | Pricing settings and calculator | The five 4.19 cases match | test_pricing.py |
-| L5 | Issue license: trial, monthly, annual, as text and file | Key accepted by the shop-app check, end date and price correct | test_issue.py |
-| L6 | Renewals list and renewal key, audit log, end-to-end with the shop app | Renewal key restores a read-only shop app | test_renewals.py |
+| L1 | License format and signing library, shared with T58 | Signed key verifies; edited key, wrong key ID, bad version all fail | license_format.test.ts |
+| L2 | App skeleton: database, owner login, private key stored encrypted | Wrong passphrase cannot sign, right one can | skeleton.test.ts |
+| L3 | Customers | Create, edit, list, search | customers.test.ts |
+| L4 | Pricing settings and calculator | The five 4.19 cases match | pricing.test.ts |
+| L5 | Issue license: trial, monthly, annual, as text and file | Key accepted by the shop-app check, end date and price correct | issue.test.ts |
+| L6 | Renewals list and renewal key, audit log, end-to-end with the shop app | Renewal key restores a read-only shop app | renewals.test.ts |
 
 ---
 
 ## 8. Later (v2 backlog, not scheduled)
 
-Bank reconciliation, depreciation, recurring expenses, credit notes, weighted what-if for open quotes, TV mode and card grouping on the board, setup-step check-off, quote turnaround and labor-by-person KPIs, orders and payments tracking in the license manager, support log, recurring-revenue reports, key rotation screens and revoke list, payroll, barcode and QR scanning, maintenance schedule, late alerts, bank feed import, automatic machine data (MTConnect, FOCAS), hosted multi-company version, more languages, customer portal, DXF and STEP preview.
+Bank reconciliation, depreciation, recurring expenses, credit notes, sales orders with several lines, customer returns, weighted what-if for open quotes, TV mode and card grouping on the board, setup-step check-off, quote turnaround and labor-by-person KPIs, orders and payments tracking in the license manager, support log, recurring-revenue reports, key rotation screens and revoke list, payroll, maintenance schedule (adapt the existing equipment service), late alerts, bank feed import, automatic machine data (MTConnect, FOCAS), hosted multi-company version, more languages, customer portal, DXF and STEP preview.
 
 ---
 
@@ -625,6 +742,8 @@ Bank reconciliation, depreciation, recurring expenses, credit notes, weighted wh
 | Operators skip start and finish | Finish times and costs drift | Big buttons, tablet at each machine, auto-close of labor at shift end, flagged for review |
 | Accounting setup errors | Wrong books are worse than none | Accountant reviews accounts and tax first, balanced entries only, period lock, one month side by side |
 | Too much built before use | Plan has many tasks | Milestone gates in section 2 |
+| Private code or another business's data ends up in a public repository, or old project names ship to customers | Seller's code and plan could be copied, customer data leaks | New private repository, strip step and a name search in T1 and T59, confirm your right to reuse |
+| PostgreSQL is heavy for a small shop | Install is harder than a single file | Install script and guide (T19), one database per company, pm2 restart on reboot |
 | Support cost beats $10 a machine | Small shops cost time | $50 minimum, written guide, wizard, demo data, track support hours for the first 10 customers and revisit the price |
 | License key or private signing key lost or stolen | Cannot issue or protect keys | Encrypted private key with off-site backup, short license terms, key ID for rotation |
 
@@ -638,4 +757,9 @@ Bank reconciliation, depreciation, recurring expenses, credit notes, weighted wh
 4. For each of your 9 machines: bar feeder, pallet changer or robot, and how many loads can be staged.
 5. How many of the 5 people run machines, and who does setup, inspection, shipping and office work.
 6. Confirm the pricing defaults in section 1 (monthly minimum, annual plan, grace days, trial limit, setup fee).
-7. Do you want to start building M1 now?
+7. Reuse (section 3A): may I create a new private repository for the product (suggested name `cnc-shop`) and move the plan files there? Is the existing code yours to reuse in a product you sell?
+8. Do you accept TypeScript with PostgreSQL in place of Python with SQLite, so the existing code can be reused?
+9. Shifts and rates (4.20): for each, who edits them in your shop, and do you pay a night or overtime premium?
+10. Forge (section 3B) is a free competitor. What will you offer that it does not, and does that change the $10 price?
+11. Do you want sales orders and customer returns added (gaps found in Forge)?
+12. Do you want to start building M1 now?
