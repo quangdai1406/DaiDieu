@@ -1,6 +1,6 @@
 # CNC Shop Management App - Building Plan (Language Assigned)
 
-Summary: 20 tasks. Python: 20. Rust: 0. Python + Rust module: 0.
+Summary: 34 tasks. Python: 34. Rust: 0. Python + Rust module: 0.
 
 Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens.
 
@@ -146,6 +146,104 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 - Language: Python
 - Why: Same test tools as the rest of the app.
 - Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T21 - Customers and rate settings
+
+- Language: Python
+- Why: Settings forms and dated rates. Plain records.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T22 - Quote calculator service
+
+- Language: Python
+- Why: Money math on a few lines. Needs clear tests and easy rule changes, which Python gives.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T23 - Quote records
+
+- Language: Python
+- Why: Forms, versions and status rules.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T24 - Quote material and tool cost lookup
+
+- Language: Python
+- Why: Joins across stock and tool tables.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T25 - Quote print view
+
+- Language: Python
+- Why: Print page from templates.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T26 - Convert won quote to job and purchase requests
+
+- Language: Python
+- Why: Copies fields and compares stock. Plain logic.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T27 - Operator login and My machine
+
+- Language: Python
+- Why: PIN login with proven Python libraries, plus a simple page.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T28 - Operator job log in / log out with labor time
+
+- Language: Python
+- Why: Time entries on tiny data. Python is enough.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T29 - Operator status report
+
+- Language: Python
+- Why: Buttons post small records.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T30 - Operator setup instructions and blueprint viewer
+
+- Language: Python
+- Why: Serves files and checks revision. Zoom is browser code.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T31 - Capacity planning
+
+- Language: Python
+- Why: Sums hours per machine per week for 8 machines. No speed need.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T32 - KPI service and dashboard
+
+- Language: Python
+- Why: Queries and ratios over a small database.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T33 - Financial
+
+- Language: Python
+- Why: Cost sums and CSV export. Python handles both.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T34 - Role permissions and end-to-end test
+
+- Language: Python
+- Why: Role checks and test tools are mature in Python.
+- Scores: Python 79, Rust 68
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
 ## Language boundaries
