@@ -31,8 +31,8 @@ One web app that runs a CNC shop with 9 machines and 5 people. The owner, schedu
 | A18 | The app will be sold to other machine shops. Each shop runs its own install on its own computer (answered). Each company has its own settings and database file, so data never mixes. One code base. A hosted version is a later step. |
 | A19 | Nothing shop-specific is hard coded: machine count, machine types, people, roles, shifts, units (inch or metric), currency, date format, tax rules, accounts. Defaults come from a setup wizard and demo data. |
 | A20 | Unattended time is not a fixed setting. It is computed per job from cavities per load, loads that can be staged, and cycle time (5.15). |
-| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee and annual discount: `[your choice]`. |
-| A24 | 30-day free trial (your proposal). A trial key works with all features and a machine limit `[trial machine limit]`. At expiry the app becomes read-only: data stays visible and exportable, nothing is deleted. Entering a paid key restores full use. |
+| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee: $50 (the price of 5 machines), so a 1 to 5 machine shop pays $50 a month. Annual plan: pay 10 months, get 12 (about 17% off, 2 months free): $100 per machine per year, minimum $500 per year. These were picked for you as sensible defaults and are not market-tested. |
+| A24 | 30-day free trial (your proposal). A trial key works with all features and up to 20 machines. At expiry the app becomes read-only: data stays visible and exportable, nothing is deleted. Entering a paid key restores full use. |
 | A23 | Your shop: the longest safe unattended time is 4 hours (240 minutes), set as the default limit on each of your machines. Other shops set their own per machine. |
 | A21 | Selling software means license terms, support and tax or accounting rules per country. Those are outside this plan and need your own legal and accounting advice. |
 | A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
@@ -394,7 +394,7 @@ Multi-company:
 
 - One database file and one uploads folder per company. No shared data.
 - A license key per company, checked offline on the shop's own computer, that sets the company name, the number of active machines allowed, and the end date (price by machine count, A22; trial, A24).
-- Renewal: a monthly or annual key you issue, or an automatic renewal when the app is online, with a grace period `[days]`. Payment is collected by you outside the app, using your own invoices.
+- Renewal: a monthly or annual key you issue, or an automatic renewal when the app is online. Grace period after the end date: 14 days, then read-only. Payment is collected by you outside the app, using your own invoices.
 - Adding a machine past the licensed count is blocked with a clear message and a link to upgrade. Retired machines do not count. Existing data stays readable and the app never deletes data when a license ends.
 - Upgrade means entering a new key. No internet needed to run.
 - Backup and restore per company.
@@ -662,6 +662,6 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 9. Tablet or PC at each machine? Default: tablet browser.
 10. How many of the 5 people run machines, and how many do office, shipping and inspection?
 11. Per machine: bar feeder, pallet changer or robot, and the longest safe unattended time? (Entered as machine settings. Cavities per job set the rest, 5.15.)
-13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Still needed: minimum monthly fee, annual discount, renewal method, grace days, trial machine limit.
+13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Defaults picked: $50 monthly minimum, annual = 10 months for 12, 14 grace days, trial up to 20 machines, renewal by a key you issue or auto-renew when online. Still needed: your confirmation, and whether to charge a one-time setup fee.
 14. Unattended limit: answered, 4 hours (A23). Still needed: which machines have a bar feeder, pallet changer or robot, since staged loads set the real unattended time.
 12. Do you pay by payroll service? (Payroll is out of scope, A17.)
