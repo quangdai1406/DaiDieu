@@ -1,8 +1,8 @@
 # CNC Shop Management App - Building Plan (Language Assigned)
 
-Summary: 34 tasks. Python: 34. Rust: 0. Python + Rust module: 0.
+Summary: 47 tasks. Python: 47. Rust: 0. Python + Rust module: 0.
 
-Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens.
+Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting.
 
 Defaults used: margin 5 points. Team skill, target hardware: unknown. Scorecard unchanged from the skill. Weights come from the task text only.
 
@@ -25,7 +25,7 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 ## T3 - Machines
 
 - Language: Python
-- Why: Eight records, simple updates. Speed does not matter.
+- Why: Nine records, simple updates. Speed does not matter.
 - Scores: Python 68, Rust 53
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
@@ -67,7 +67,7 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 ## T9 - Machine board
 
 - Language: Python
-- Why: Page and JSON feed for 8 cards. Python templates are quick.
+- Why: Page and JSON feed for 9 cards. Python templates are quick.
 - Scores: Python 68, Rust 53
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
@@ -221,7 +221,7 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 ## T31 - Capacity planning
 
 - Language: Python
-- Why: Sums hours per machine per week for 8 machines. No speed need.
+- Why: Sums hours per machine per week for 9 machines and 5 people. No speed need.
 - Scores: Python 68, Rust 60
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
@@ -244,6 +244,97 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 - Language: Python
 - Why: Role checks and test tools are mature in Python.
 - Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T35 - Fixture library
+
+- Language: Python
+- Why: Records linked to parts and customers. Plain data.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T36 - Quote fixture option and margin floor
+
+- Language: Python
+- Why: Three pricing modes and a margin check. Money math is easy to test in Python.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T37 - Labor capacity for people and machines
+
+- Language: Python
+- Why: Hours sums for 9 machines and 5 people. No speed need.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T38 - Chart of accounts and general ledger
+
+- Language: Python
+- Why: Balanced-entry rule and reversals need careful tests. Python has exact decimal math.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T39 - Vendors, purchase orders, receiving
+
+- Language: Python
+- Why: Records and stock updates. Plain logic.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T40 - Vendor bills and accounts payable
+
+- Language: Python
+- Why: Due dates, payments, aging. Exact decimal math in Python.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T41 - Tax codes and customer invoices
+
+- Language: Python
+- Why: Tax lines and numbering. Exact decimal math in Python.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T42 - Accounts receivable
+
+- Language: Python
+- Why: Partial payments and aging. Exact decimal math in Python.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T43 - Automatic postings
+
+- Language: Python
+- Why: Rule-driven ledger entries. Rules change often, so Python is easier.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T44 - Expenses and bank reconciliation
+
+- Language: Python
+- Why: Records and matching on small data.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T45 - Financial statements
+
+- Language: Python
+- Why: Sums over ledger lines for one small shop. No speed need.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T46 - Accounting roles and CSV export
+
+- Language: Python
+- Why: Role checks and CSV writing are built into Python tools.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T47 - End-to-end test quote to cash
+
+- Language: Python
+- Why: Same test tools as the rest of the app.
+- Scores: Python 68, Rust 53
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
 ## Language boundaries

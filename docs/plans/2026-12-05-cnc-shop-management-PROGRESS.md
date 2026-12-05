@@ -34,6 +34,19 @@
 - [ ] T32 KPI service and dashboard | todo | 2026-12-05
 - [ ] T33 Financial | todo | 2026-12-05
 - [ ] T34 Role permissions and end-to-end test | todo | 2026-12-05
+- [ ] T35 Fixture library | todo | 2026-12-05
+- [ ] T36 Quote fixture option and margin floor | todo | 2026-12-05
+- [ ] T37 Labor capacity for people and machines | todo | 2026-12-05
+- [ ] T38 Chart of accounts and general ledger | todo | 2026-12-05
+- [ ] T39 Vendors, purchase orders, receiving | todo | 2026-12-05
+- [ ] T40 Vendor bills and accounts payable | todo | 2026-12-05
+- [ ] T41 Tax codes and customer invoices | todo | 2026-12-05
+- [ ] T42 Accounts receivable | todo | 2026-12-05
+- [ ] T43 Automatic postings | todo | 2026-12-05
+- [ ] T44 Expenses and bank reconciliation | todo | 2026-12-05
+- [ ] T45 Financial statements | todo | 2026-12-05
+- [ ] T46 Accounting roles and CSV export | todo | 2026-12-05
+- [ ] T47 End-to-end test quote to cash | todo | 2026-12-05
 
 ## Notes
 
@@ -41,3 +54,4 @@
 - Assumptions A1-A8 in the plan file are defaults chosen without asking (stack: FastAPI + SQLite, manual machine status, one shift calendar).
 - Research was thin on tool management and shipping features of commercial products; marked "verify" in the plan.
 - 2026-12-05: Added quoting, operator screens and office screens (T21-T34) at the user's request. Rates are placeholders (A9). Financial means job costing, not accounting (A11). Plan only, no code built.
+- 2026-12-05: User has 5 people and 9 machines (not 8). Overhead and margin are low. Added optional one-time fixtures, labor capacity, purchase orders and built-in accounting (T35-T47). Assumptions A13-A17. Accounting needs an accountant's review of accounts and tax settings before use. Payroll out of scope. Plan only, no code built.

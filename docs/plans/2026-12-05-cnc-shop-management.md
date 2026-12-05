@@ -6,7 +6,7 @@ Location of code (when built): `cnc-shop/`
 
 ## 1. Goal
 
-One web app that runs a CNC shop with 8 machines. The owner, scheduler, machinists and shipping clerk see the same live truth: what each machine runs, when it finishes, what is next, whether tools and material are ready, and what ships.
+One web app that runs a CNC shop with 9 machines and 5 people. The owner, scheduler, machinists and shipping clerk see the same live truth: what each machine runs, when it finishes, what is next, whether tools and material are ready, and what ships.
 
 ## 2. Assumptions (change any of these before build starts)
 
@@ -22,7 +22,12 @@ One web app that runs a CNC shop with 8 machines. The owner, scheduler, machinis
 | A8 | No customer quality requirements are built in. Inspection and certificate fields are free-form until you give your customer's own documents. |
 | A9 | All rates are placeholders you enter in Settings: `[shop labor rate]`, `[setup labor rate]`, `[machine hourly rate per machine]`, `[overhead %]`, `[margin %]`, `[scrap allowance %]`. The app ships with no rate values. |
 | A10 | Operators log in at shop-floor tablets or PCs with a PIN (badge scan later). Office users log in with a password. |
-| A11 | "Financial" means job costing, margin, revenue and open-quote value. It is not an accounting system. Invoices and a general ledger stay in your accounting software, with a CSV export. |
+| A11 | The app includes its own accounting (section 5.13): invoices, payments, vendor bills, purchase orders, expenses, general ledger, financial statements. You have no accounting software. |
+| A13 | Shop size: 9 machines, 5 people. Machines outnumber people, so labor is the real limit. Capacity planning counts both machine hours and people hours (5.11). |
+| A14 | Overhead and margin are low. Quotes show cost to the cent, warn below a margin floor `[minimum margin %]`, and never hide a loss. |
+| A15 | Fixtures are optional per quote line. Most jobs have none. A fixture is a one-time cost, charged to the customer or absorbed, and reusable on repeat jobs. |
+| A16 | Accounting basis (cash or accrual), chart of accounts, sales tax and fiscal year start are settings you or your accountant enter. No tax rates or account numbers are built in. A CPA should review the setup before you rely on the books. |
+| A17 | Payroll is out of scope. Logged labor hours export to CSV for whoever runs payroll. |
 | A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
 
 ## 3. Research: what popular machine shop software offers
@@ -60,7 +65,7 @@ Not found in the searches: pricing (vendors list "contact us"), and detail on Sh
 
 ### MVP (what you asked for)
 
-- Machine board for 8 machines (visual, live).
+- Machine board for 9 machines (visual, live).
 - Job create, edit, queue, status.
 - Expected finish for the running job and ordered next jobs.
 - Tool control.
@@ -73,9 +78,16 @@ Not found in the searches: pricing (vendors list "contact us"), and detail on Sh
 - Operator screens: log in to a job, report status, read setup instructions, read blueprints (5.9).
 - Office screens: quote jobs, capacity planning, KPI dashboard, financial (5.10 to 5.12).
 
+### Phase 3 (added): fixtures, purchasing and accounting
+
+- Optional one-time fixtures on quotes, with a fixture library (5.8).
+- Purchase orders with receiving (5.13).
+- Built-in accounting: invoices, payments, vendor bills, expenses, general ledger, statements (5.13).
+- Labor capacity for 5 people on 9 machines (5.11).
+
 ### v2
 
-Maintenance schedule, barcode scanning, alerts, full purchase orders.
+Maintenance schedule, barcode scanning, alerts, payroll, bank feed import, automatic machine data.
 
 ### Later
 
@@ -85,7 +97,7 @@ Automatic machine data (MTConnect or FOCAS), customer portal, accounting export,
 
 ### 5.1 Machine board (home page)
 
-- One card per machine, 8 cards in a grid. Machine name, type, state color:
+- One card per machine, 9 cards in a grid (3 x 3). Machine name, type, state color:
   - Running (green), Setup (blue), Idle (grey), Down (red), Maintenance (amber).
 - Each card shows:
   - Current job number, part name, customer.
@@ -152,7 +164,7 @@ Rules: a job moves to Ready only when drawing, setup sheet, material and tools a
 - Receive, issue to job, return, scrap. Every move is logged.
 - Allocation: reserve material for a job. The job shows a short-material warning.
 - Reorder alert for items below minimum.
-- Purchase request list (v2: purchase orders).
+- Purchase request list. Purchase requests become purchase orders (5.13).
 
 ### 5.6 Shipping
 
@@ -184,6 +196,7 @@ Quote inputs per line (one part, one or more quantity breaks, for example 10 / 5
 | Material, size, amount per part, scrap allowance | Material master (cost per unit from latest stock lot) |
 | Tools used, tool cost, tool life in parts | Tool master |
 | Outside services (heat treat, plating) and cost | Quote form |
+| Fixture (optional, most lines have none) | Fixture library or a new one-time fixture |
 | Overhead % and margin % | Settings, overridable per quote |
 
 Cost build-up (all rates come from Settings, none built in):
@@ -194,7 +207,7 @@ machine_cost    = (setup_min + cycle_min*qty)/60 * machine_rate
 material_cost   = qty * material_per_part * (1 + scrap%) * unit_cost
 tool_cost       = qty * (tool_price / tool_life_parts)   summed over tools
 outside_cost    = sum of outside services
-direct_cost     = labor + machine + material + tool + outside
+direct_cost     = labor + machine + material + tool + outside + fixture_per_part
 price           = direct_cost * (1 + overhead%) * (1 + margin%)
 unit_price      = price / qty
 ```
@@ -202,12 +215,21 @@ unit_price      = price / qty
 Features:
 
 - Cost breakdown shown per line and per quantity break, so the office sees where money goes.
+- Margin floor: the quote shows margin in dollars and percent. It turns red and asks for a reason to save if the margin is under `[minimum margin %]` or below zero. Because margins are low, a wrong cycle time or rate is the biggest risk, so the quote shows how much price changes for 10% more cycle time.
+
+Fixtures (optional, per quote line):
+
+- A line has "No fixture" by default. Add one only when needed.
+- Fixture choices: use an existing fixture from the library (repeat job, cost already paid), or add a new one-time fixture with design hours, build hours, material and purchased parts.
+- Pricing choice per fixture: charge the customer as a one-time line `[fixture charge]`, spread over the quantity break `[parts to spread over]`, or absorb it in the price. The quote shows which.
+- Fixture is not charged again on repeat jobs that reuse it, unless you add wear or repair.
+- Library keeps: fixture ID, part number, customer, storage location, cost, who paid, last used. It is linked to the job and shown on the operator setup screen.
 - Quote versions (rev A, B, C) and status: Draft, Sent, Won, Lost, Expired. Reason code on Lost.
 - Printable quote for the customer: price per break, lead time, terms `[your terms text]`.
 - Lead time estimate from capacity planning (5.11): earliest finish given current load.
 - Copy from a past job or quote to start fast.
 - Won quote converts to a Draft job with all fields filled (cycle time, quantity, material, tools, drawing).
-- Purchase requests on win: raw material to buy (short vs stock), tools to buy (short vs stock or below life). Lists feed material and tool control. Full purchase orders are v2.
+- Purchase requests on win: raw material to buy (short vs stock), tools to buy (short vs stock or below life). Lists feed material and tool control. Requests turn into purchase orders (5.13).
 - Quoted vs actual: after the job ships, show quoted cost against actual cost (5.12) so cycle times and rates can be corrected.
 
 ### 5.9 Operator screens (shop floor)
@@ -235,6 +257,9 @@ Built for a tablet at the machine: large buttons, high contrast, few taps, works
 - Load per machine per week: planned hours (setup + run + change-over of queued jobs) against available hours from the shift calendar. Shown as bars, over 100% in red.
 - Load by machine type, so you see which kind of machine is the bottleneck.
 - Weeks-ahead view, default 8 weeks.
+- People hours: 5 people against 9 machines. Weekly people load = setup hours + attended run hours + inspection hours. It is compared with available people hours (shift calendar minus time off `[entered by you]`).
+- Attended share per job: a setting on the job, "fully attended", "part attended" or "unattended run" `[percent of run time a person must be present]`. Unattended runs let one person cover more machines.
+- The screen shows both limits and names the tighter one: machines or people.
 - What-if: add an open quote (optionally weighted by `[win probability %]`) and see the new load.
 - Promise-date check: for a new quote, the earliest finish date given the load.
 - Overdue and at-risk jobs list.
@@ -268,6 +293,46 @@ Financial screens:
 - CSV export for your accounting software.
 - Role rule: only Admin and Office roles see cost and margin. Operators never see prices or margin.
 
+### 5.13 Built-in accounting
+
+Goal: replace accounting software for a small shop. Money records come from the shop events, so nobody types the same thing twice.
+
+Modules:
+
+| Module | What it does |
+|---|---|
+| Chart of accounts | Account list you set up: assets, liabilities, equity, revenue, cost of goods, expenses. Starter list is offered as an editable template `[reviewed by your accountant]`. |
+| General ledger | Double entry. Every posting has equal debits and credits. The app refuses an unbalanced entry. Entries are never deleted: fix with a reversing entry. Audit log on every change. |
+| Customer invoices | Create from a shipment or a job. Lines from quote price. One-time fixture line when charged. Sales tax lines from your tax settings. Print or PDF. Numbering in sequence. |
+| Accounts receivable | Open invoices, payments received (cash, check, transfer), partial payments, credit notes, aging report (current, 30, 60, 90). |
+| Purchase orders | Create from purchase requests (material, tools, fixtures, outside services). Send, receive against stock, partial receipts. Receiving updates material and tool stock. |
+| Vendors and bills | Vendor list. Bill entered from a PO receipt or by hand. Attach the bill file. |
+| Accounts payable | Open bills, due dates, payments made, aging report. |
+| Expenses | Rent, utilities, insurance, software and similar. Category, vendor, date, amount, receipt file. Recurring entries. |
+| Bank accounts and reconciliation | Record deposits and payments. Mark items cleared against a bank statement balance you type or import as CSV. |
+| Job costing link | Material issued, tools used, labor hours at the labor rate, outside services and fixtures post to the job. Shipping a job posts cost of goods sold. |
+| Financial statements | Profit and loss, balance sheet, trial balance, cash position, by month, quarter, year. Gross margin by job, customer and part. |
+| Sales tax | Tax codes and rates you enter. Tax collected report by period. |
+| Period close | Lock a closed month so old entries cannot change. |
+| Export | CSV of the ledger, invoices, bills and the tax report, for your accountant. |
+
+Automatic postings (the rules are settings, with no built-in account numbers):
+
+- Material received: stock up, payable up.
+- Material issued to a job: work in progress up, stock down.
+- Labor logged: work in progress up (hours x labor rate).
+- Job shipped: cost of goods sold up, work in progress down.
+- Invoice created: receivable up, revenue up, tax payable up.
+- Payment received: bank up, receivable down.
+- Bill paid: payable down, bank down.
+
+Rules:
+
+- Only Admin and Office-Accounting roles see or post to the ledger.
+- No card numbers or bank logins are stored.
+- Payroll is not included (A17).
+- Not tax or legal advice. Have your accountant check the account setup, tax settings and year-end.
+
 ## 6. Data model (core tables)
 
 | Table | Key columns |
@@ -300,6 +365,25 @@ Financial screens:
 | `scrap_entry` | id, job_id, qty, reason, at, user_id |
 | `setup_step_check` | id, job_id, step_no, done_by, done_at |
 | `help_call` | id, machine_id, job_id, message, raised_at, closed_at |
+| `fixture` | id, code, part_no, customer_id, location, cost, design_hours, build_hours, paid_by, created_at, last_used_at |
+| `quote_line_fixture` | quote_line_id, fixture_id, pricing (charge, spread, absorb), spread_qty, charge_amount |
+| `job_fixture` | job_id, fixture_id |
+| `job_attendance` | job_id, attended_pct |
+| `time_off` | id, user_id, start_date, end_date |
+| `account` | id, code, name, type, active |
+| `journal_entry` | id, date, memo, source (invoice, bill, payment, stock, manual), source_id, reversed_by, locked |
+| `journal_line` | id, entry_id, account_id, debit, credit |
+| `vendor` | id, name, contact, terms |
+| `purchase_order` | id, number, vendor_id, status, ordered_at |
+| `purchase_order_line` | id, po_id, kind (material, tool, fixture, service), item_id, qty, unit_cost, received_qty |
+| `bill` | id, vendor_id, po_id, number, date, due_date, total, status, file_path |
+| `invoice` | id, number, customer_id, job_id, shipment_id, date, due_date, tax_total, total, status |
+| `invoice_line` | id, invoice_id, description, qty, unit_price, tax_code_id |
+| `payment` | id, kind (received, paid), invoice_id, bill_id, bank_account_id, amount, date, method |
+| `tax_code` | id, name, rate, effective_from |
+| `expense` | id, vendor_id, account_id, date, amount, receipt_path, recurring_rule |
+| `bank_account` | id, name, account_id, statement_balance, reconciled_through |
+| `accounting_period` | id, start, end, closed_at |
 
 ## 7. Architecture
 
@@ -347,7 +431,7 @@ Each task: failing test first, then code. The test command runs from the repo ro
 |---|---|---|
 | T1 | Project skeleton: FastAPI app, SQLite setup, health route, test config | `python -m pytest cnc-shop/tests/test_health.py -q` |
 | T2 | Data model and migrations for all core tables | `python -m pytest cnc-shop/tests/test_models.py -q` |
-| T3 | Machines: seed 8 machines, list and update status | `python -m pytest cnc-shop/tests/test_machines.py -q` |
+| T3 | Machines: seed 9 machines, list and update status | `python -m pytest cnc-shop/tests/test_machines.py -q` |
 | T4 | Shift calendar and finish-time calculator | `python -m pytest cnc-shop/tests/test_scheduler.py -q` |
 | T5 | Jobs: create, edit, validate required fields, status transitions | `python -m pytest cnc-shop/tests/test_jobs.py -q` |
 | T6 | Documents: upload drawing, blueprint, setup sheet, revision and superseded flag | `python -m pytest cnc-shop/tests/test_documents.py -q` |
@@ -389,7 +473,27 @@ Start after T20 passes. Same rule: failing test first.
 | T33 | Financial: job cost vs quote, margin, revenue, pipeline, WIP, CSV export | `python -m pytest cnc-shop/tests/test_finance.py -q` |
 | T34 | Role permissions for cost and price, plus end-to-end test quote to ship | `python -m pytest cnc-shop/tests -q` |
 
-v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, full purchase orders, automatic machine data.
+### Phase 3 tasks: fixtures, purchasing, accounting
+
+Start after T34 passes. Same rule: failing test first.
+
+| ID | Task | Test command |
+|---|---|---|
+| T35 | Fixture library: create, link to part and customer, reuse | `python -m pytest cnc-shop/tests/test_fixtures.py -q` |
+| T36 | Quote fixture option (none by default), three pricing modes, margin floor warning and sensitivity | `python -m pytest cnc-shop/tests/test_quote_fixture.py -q` |
+| T37 | Labor capacity: people hours vs machine hours, attended share, tighter-limit display | `python -m pytest cnc-shop/tests/test_labor_capacity.py -q` |
+| T38 | Chart of accounts, general ledger, balanced-entry rule, reversing entries, period lock | `python -m pytest cnc-shop/tests/test_ledger.py -q` |
+| T39 | Vendors, purchase orders, receiving into stock | `python -m pytest cnc-shop/tests/test_purchase_orders.py -q` |
+| T40 | Vendor bills, accounts payable, payments made, AP aging | `python -m pytest cnc-shop/tests/test_payables.py -q` |
+| T41 | Tax codes, customer invoices from shipments, one-time fixture line, print view | `python -m pytest cnc-shop/tests/test_invoices.py -q` |
+| T42 | Accounts receivable: payments received, partial payments, credit notes, AR aging | `python -m pytest cnc-shop/tests/test_receivables.py -q` |
+| T43 | Automatic postings from stock, labor, shipping, invoices and payments | `python -m pytest cnc-shop/tests/test_postings.py -q` |
+| T44 | Expenses, recurring entries, bank accounts and reconciliation | `python -m pytest cnc-shop/tests/test_expenses_bank.py -q` |
+| T45 | Financial statements: P&L, balance sheet, trial balance, cash, margin by job, tax report | `python -m pytest cnc-shop/tests/test_statements.py -q` |
+| T46 | Accounting roles and CSV export | `python -m pytest cnc-shop/tests/test_accounting_access.py -q` |
+| T47 | End-to-end test: quote with fixture, win, PO, receive, run, ship, invoice, pay, statements | `python -m pytest cnc-shop/tests -q` |
+
+v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, payroll, bank feed import, automatic machine data.
 
 ## 10. Risks
 
@@ -400,6 +504,11 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 | Old drawing revision used on the floor | Superseded flag, only latest shown at the machine |
 | Data loss on a single PC | Daily backup task (T19) |
 | Scope creep from the full ERP feature list | MVP list in section 4 is the gate; extras go to v2 |
+| Accounting mistakes (wrong accounts, tax, year-end) | Starter accounts and tax settings are reviewed by your accountant first. Balanced entries only, locked periods, reversing entries instead of deletes. Run the app books next to a spreadsheet for one month. |
+| Low margins hide small errors | Margin floor warning, quoted vs actual per job, review of the 10 worst jobs each month |
+| 5 people cannot cover 9 machines | People-hours capacity view and attended-share setting (5.11) |
+| Fixture cost forgotten on repeat jobs | Fixture library shows who paid and last use; quote asks again when a fixture is reused |
+| No backups of financial data | Daily backup (T19) includes the ledger; keep one copy off the PC |
 | Old machine controls cannot supply data | Keep manual entry as the base path |
 | Wrong quotes from bad rates or cycle times | Quoted vs actual report (T33), rates versioned by date, no built-in defaults |
 | Operators see prices or margin | Role rule in T34, tested |
@@ -414,7 +523,10 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 3. Shift hours? Default: A7.
 4. Do you use CAM or ERP software now that this app should import from or export to?
 5. Which customer documents or certificates must be on the shipment? Left as `[supplied by you]`.
-6. Your labor, setup and machine rates, overhead and margin? Left as placeholders (A9).
-7. Do you quote one price per quantity break, or also tooling and fixture one-time charges?
-8. Which accounting software should the CSV export match?
+6. Your labor, setup and machine rates, overhead and margin? Left as placeholders (A9). Answered so far: overhead and margin are low (A14).
+7. Fixtures: answered. Optional per line, one-time (A15).
+8. Accounting: answered. Built in (A11, 5.13). Still needed: cash or accrual basis, sales tax rules, fiscal year start, who is your accountant.
 9. Tablet or PC at each machine? Default: tablet browser.
+10. How many of the 5 people run machines, and how many do office, shipping and inspection?
+11. Which machines can run unattended, and for how long?
+12. Do you pay by payroll service? (Payroll is out of scope, A17.)
