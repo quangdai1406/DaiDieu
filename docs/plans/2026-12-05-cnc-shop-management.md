@@ -31,7 +31,7 @@ One web app that runs a CNC shop with 9 machines and 5 people. The owner, schedu
 | A18 | The app will be sold to other machine shops. Each shop runs its own install on its own computer (answered). Each company has its own settings and database file, so data never mixes. One code base. A hosted version is a later step. |
 | A19 | Nothing shop-specific is hard coded: machine count, machine types, people, roles, shifts, units (inch or metric), currency, date format, tax rules, accounts. Defaults come from a setup wizard and demo data. |
 | A20 | Unattended time is not a fixed setting. It is computed per job from cavities per load, loads that can be staged, and cycle time (5.15). |
-| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee: $50 (the price of 5 machines), so a 1 to 5 machine shop pays $50 a month. Annual plan: pay 10 months, get 12 (about 17% off, 2 months free): $100 per machine per year, minimum $500 per year. These were picked for you as sensible defaults and are not market-tested. |
+| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee: $50 (the price of 5 machines), so a 1 to 5 machine shop pays $50 a month. Annual plan: pay 10 months, get 12 (about 17% off, 2 months free): $100 per machine per year, minimum $500 per year. These were picked for you as sensible defaults and are not market-tested. Optional one-time setup fee: $250 per shop (import of machines, customers and tools, tax and account setup help, one training session). Also picked as a default, not market-tested. |
 | A24 | 30-day free trial (your proposal). A trial key works with all features and up to 20 machines. At expiry the app becomes read-only: data stays visible and exportable, nothing is deleted. Entering a paid key restores full use. |
 | A23 | Your shop: the longest safe unattended time is 4 hours (240 minutes), set as the default limit on each of your machines. Other shops set their own per machine. |
 | A21 | Selling software means license terms, support and tax or accounting rules per country. Those are outside this plan and need your own legal and accounting advice. |
@@ -433,6 +433,34 @@ Uses:
 - Operator screen: shows loads left and time until the next load or inspection.
 - Actual vs planned: logged attended time and parts per load feed back into the next quote.
 
+### 5.16 License manager app (separate app, for you only)
+
+A second small app that you run on your own PC. Shops never get it. It sells and tracks licenses for the shop app.
+
+Why separate: the private signing key must stay with you. The shop app only holds the public key and can check a key but never make one.
+
+Features:
+
+| Area | What it does |
+|---|---|
+| Customers | Shop name, contact, address, notes, install date, machine count history |
+| Plans and pricing | Settings you edit: price per machine per month, monthly minimum, annual factor (10 for 12), trial days and machine limit, grace days, setup fee. Defaults from A22 and A24. Price math uses these settings. |
+| Issue a license | Choose customer, plan (trial, monthly, annual), machine count, start date. The app computes the price, end date and signs a license key. Shows the key as text to paste and as a file to send. |
+| Renewals | List of licenses ending in the next 60 days. One click to issue the renewed key. Change machine count up or down at renewal. |
+| Trials | Trials running, days left, trials ending this week, convert to paid in one step |
+| Orders and payments | Record each sale: license fee, setup fee, amount, date due, date paid, method. Open and paid lists. CSV export for your own bookkeeping. |
+| Setup fee | Optional line on an order. Mark done when the setup is delivered. |
+| Support log | Date, customer, minutes spent, topic. Shows support hours per customer against revenue, so you can check the price. |
+| Reports | Monthly recurring revenue, annual recurring revenue, active machines, trial to paid rate, renewals due, customers by machine count, support hours per customer |
+| Keys | Sign with a private key stored encrypted, unlocked with your passphrase. Key ID in every license. The shop app can hold several public keys so you can rotate. |
+| Safety | Audit log of every key issued. Backup and restore. A short license term is the revoke method, because shop apps run offline. A signed revoke list file can be imported by a shop if needed. |
+
+License contents (signed): company name, machine limit, plan, start date, end date, key ID, format version. No personal data beyond the company name.
+
+How it connects to the shop app (T58): same shared signing and verifying code, so a key issued here is accepted there, and a trial or expired key puts the shop app in read-only mode.
+
+Not included: taking card payments, emailing customers from the app, a customer portal, automatic online renewal service (later step).
+
 ## 6. Data model (core tables)
 
 | Table | Key columns |
@@ -620,6 +648,25 @@ Start after T47 passes. Do T50 early if quoting is built first, since quotes and
 | T58 | License by machine count: signed key checked offline, active-machine limit, end date, 30-day trial key, grace period, read-only mode after expiry, block adding past the limit, retired machines do not count, data kept readable and exportable | `python -m pytest cnc-shop/tests/test_license.py -q` |
 | T59 | Two-company test: a 3-machine 2-person shop and a 20-machine 30-person shop, different tax and units, no data mixing | `python -m pytest cnc-shop/tests -q` |
 
+### Phase 5 tasks: license manager app
+
+Separate folder `license-manager/`. Start after T58, or earlier, since T58 needs the key format from L1.
+
+| ID | Task | Test command |
+|---|---|---|
+| L1 | License format and signing library: sign, verify, key ID, version, end date, machine limit; shared with T58 | `python -m pytest license-manager/tests/test_license_format.py -q` |
+| L2 | App skeleton: database, owner login, private key stored encrypted with a passphrase | `python -m pytest license-manager/tests/test_skeleton.py -q` |
+| L3 | Customers and contacts | `python -m pytest license-manager/tests/test_customers.py -q` |
+| L4 | Plans and pricing settings with price calculator (per machine, monthly minimum, annual factor, setup fee) | `python -m pytest license-manager/tests/test_pricing.py -q` |
+| L5 | Issue license: trial, monthly, annual; key as text and file | `python -m pytest license-manager/tests/test_issue.py -q` |
+| L6 | Renewals list, renew, change machine count | `python -m pytest license-manager/tests/test_renewals.py -q` |
+| L7 | Trials list, expiry alerts, convert to paid | `python -m pytest license-manager/tests/test_trials.py -q` |
+| L8 | Orders and payments, setup fee, CSV export | `python -m pytest license-manager/tests/test_orders.py -q` |
+| L9 | Support log and support hours per customer | `python -m pytest license-manager/tests/test_support_log.py -q` |
+| L10 | Reports: MRR, ARR, active machines, trial conversion, renewals due | `python -m pytest license-manager/tests/test_reports.py -q` |
+| L11 | Key rotation, several public keys, optional revoke list | `python -m pytest license-manager/tests/test_key_rotation.py -q` |
+| L12 | Audit log, backup and restore, end-to-end test: issue trial key, shop app accepts it, expiry makes it read-only, renewal key restores it | `python -m pytest license-manager/tests license-manager/tests/test_e2e_shop_app.py -q` |
+
 v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, payroll, bank feed import, automatic machine data, hosted multi-company version, more languages.
 
 ## 10. Risks
@@ -638,6 +685,7 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 | Tax rules differ by country and change | Tax engine is all settings with effective dates (5.13); each buyer's accountant reviews setup (A21) |
 | $10 per machine may not cover support for small shops | Minimum monthly fee, annual billing, written install guide, wizard and demo data to cut support time. Track support hours per customer for the first 10 customers. |
 | License key bypassed or lost | Signed key checked offline, easy re-issue by you, no data ever locked or deleted |
+| Private signing key stolen or lost | Encrypted with a passphrase, off-site backup, key ID and rotation (L11). Never shipped inside the shop app. |
 | Support load when selling to other shops | Setup wizard, CSV import, demo data, written install and backup guide |
 | Cavity and unattended assumptions are wrong for a job | Limits shown on the quote, logged actuals feed the next quote |
 | Fixture cost forgotten on repeat jobs | Fixture library shows who paid and last use; quote asks again when a fixture is reused |
@@ -662,6 +710,6 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 9. Tablet or PC at each machine? Default: tablet browser.
 10. How many of the 5 people run machines, and how many do office, shipping and inspection?
 11. Per machine: bar feeder, pallet changer or robot, and the longest safe unattended time? (Entered as machine settings. Cavities per job set the rest, 5.15.)
-13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Defaults picked: $50 monthly minimum, annual = 10 months for 12, 14 grace days, trial up to 20 machines, renewal by a key you issue or auto-renew when online. Still needed: your confirmation, and whether to charge a one-time setup fee.
+13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Defaults picked: $50 monthly minimum, annual = 10 months for 12, 14 grace days, trial up to 20 machines, renewal by a key you issue or auto-renew when online. Setup fee: $250 optional, one time (A22). Still needed: your confirmation of all price defaults.
 14. Unattended limit: answered, 4 hours (A23). Still needed: which machines have a bar feeder, pallet changer or robot, since staged loads set the real unattended time.
 12. Do you pay by payroll service? (Payroll is out of scope, A17.)

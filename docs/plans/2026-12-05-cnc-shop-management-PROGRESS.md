@@ -59,6 +59,18 @@
 - [ ] T57 CSV import and demo data | todo | 2026-12-05
 - [ ] T58 License by machine count | todo | 2026-12-05
 - [ ] T59 Two-company test | todo | 2026-12-05
+- [ ] L1 License format and signing library | todo | 2026-12-05
+- [ ] L2 License manager skeleton and key storage | todo | 2026-12-05
+- [ ] L3 License customers and contacts | todo | 2026-12-05
+- [ ] L4 Plans and pricing settings | todo | 2026-12-05
+- [ ] L5 Issue license | todo | 2026-12-05
+- [ ] L6 Renewals | todo | 2026-12-05
+- [ ] L7 Trials | todo | 2026-12-05
+- [ ] L8 Orders and payments | todo | 2026-12-05
+- [ ] L9 Support log | todo | 2026-12-05
+- [ ] L10 License reports | todo | 2026-12-05
+- [ ] L11 Key rotation and revoke list | todo | 2026-12-05
+- [ ] L12 Audit, backup and end-to-end test | todo | 2026-12-05
 
 ## Notes
 
@@ -71,3 +83,4 @@
 - 2026-12-05: Each shop runs its own install, priced by machine count (signed offline license, T58). Tax is per-company and starts empty. Longest safe unattended time is 4 hours for the user's machines (A23). Price tiers unknown. Plan only, no code built.
 - 2026-12-05: Price $10 per active machine per month, 30-day read-only-after trial (A22, A24). Your shop: 4 lathes, 5 vertical mills (A13). Renewal method, minimum fee, grace days unknown (defaults: key you issue, no minimum, 7 days). Plan only, no code built.
 - 2026-12-05: Pricing defaults chosen by Claude at the user's request: $10 per machine per month, $50 monthly minimum, annual = 10 months for 12 ($100 per machine per year, $500 minimum), 14 grace days, trial up to 20 machines. Not market-tested; confidence 0.6. Plan only, no code built.
+- 2026-12-05: Added optional one-time setup fee ($250, default picked by Claude, confidence 0.6) and a separate license manager app (L1-L12, folder license-manager/). Private signing key stays only in the license manager. Plan only, no code built.

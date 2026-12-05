@@ -1,8 +1,8 @@
 # CNC Shop Management App - Building Plan (Language Assigned)
 
-Summary: 59 tasks. Python: 59. Rust: 0. Python + Rust module: 0.
+Summary: 71 tasks. Python: 71. Rust: 0. Python + Rust module: 0.
 
-Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting. T48 to T59 make the app configurable for other shops, with a license by machine count.
+Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting. T48 to T59 make the app configurable for other shops, with a license by machine count. L1 to L12 are the separate license manager app.
 
 Defaults used: margin 5 points. Team skill, target hardware: unknown. Scorecard unchanged from the skill. Weights come from the task text only.
 
@@ -410,11 +410,95 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 ## T58 - License by machine count
 
 - Language: Python
-- Why: Signature check, end date and a counter. Mature Python crypto libraries exist.
+- Why: Signature check and a counter. Mature Python crypto libraries exist.
 - Scores: Python 79, Rust 68
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
 ## T59 - Two-company test
+
+- Language: Python
+- Why: Same test tools as the rest of the app.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L1 - License format and signing library
+
+- Language: Python
+- Why: Mature Python signing libraries. Exact tests for dates and limits.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L2 - License manager skeleton and key storage
+
+- Language: Python
+- Why: Login and encrypted key storage with proven Python libraries.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L3 - License customers and contacts
+
+- Language: Python
+- Why: Plain records.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L4 - Plans and pricing settings
+
+- Language: Python
+- Why: Money math with settings. Exact decimals are built into Python.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L5 - Issue license
+
+- Language: Python
+- Why: Builds and signs a key. Uses the shared library.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L6 - Renewals
+
+- Language: Python
+- Why: Lists and re-issue.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L7 - Trials
+
+- Language: Python
+- Why: Date lists and conversion.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L8 - Orders and payments
+
+- Language: Python
+- Why: Money records with exact decimals and CSV export.
+- Scores: Python 75, Rust 63
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L9 - Support log
+
+- Language: Python
+- Why: Plain records and sums.
+- Scores: Python 68, Rust 53
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L10 - License reports
+
+- Language: Python
+- Why: Sums over a small database. No speed need.
+- Scores: Python 68, Rust 60
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L11 - Key rotation and revoke list
+
+- Language: Python
+- Why: Several public keys, same Python library.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## L12 - Audit, backup and end-to-end test
 
 - Language: Python
 - Why: Same test tools as the rest of the app.
