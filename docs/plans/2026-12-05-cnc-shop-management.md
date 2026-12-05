@@ -1,715 +1,641 @@
-# CNC Shop Management App: Plan
+# CNC Shop Management App: Build Plan
 
-Date: 2026-12-05
+Date: 2026-12-05 (rewritten, simplified, deeper)
 Branch: `claude/cnc-shop-management-lofi2q`
-Location of code (when built): `cnc-shop/`
+Code folders when built: `cnc-shop/` (the shop app), `license-manager/` (your private license tool)
+Companion files: `2026-12-05-cnc-shop-management-PROGRESS.md`, `26_1205_cnc_shop_building_plan.md` (language per task)
 
-## 1. Goal
+All dollar amounts, rates, percentages and dates in worked examples are sample numbers to show the math. They are not your rates. Every rate in the real app is a setting you enter.
 
-One web app that runs a CNC shop with 9 machines and 5 people. The owner, scheduler, machinists and shipping clerk see the same live truth: what each machine runs, when it finishes, what is next, whether tools and material are ready, and what ships.
+---
 
-## 2. Assumptions (change any of these before build starts)
+## 1. What we are building
 
-| # | Assumption |
+Two apps.
+
+1. **Shop app.** One web app for a CNC shop. Your shop has 9 machines (4 lathes, 5 vertical mills) and 5 people. It shows every machine and its job live, finish times and next jobs, jobs with all their documents, tools, raw stock, shipping, quotes, operator screens, capacity planning, KPIs, and built-in accrual accounting. It is also a product you sell to other shops, so nothing about your shop is hard coded.
+2. **License manager.** A small private app on your own PC. It issues signed license keys to shops. It is never shipped.
+
+### Decisions already made (from you)
+
+| Topic | Decision |
 |---|---|
-| A1 | Stack: Python 3.11, FastAPI, SQLite (file DB), server-rendered pages with a small amount of JavaScript. Chosen for the simplest deploy: one process, one file. |
-| A2 | Runs on one PC or mini-server in the shop, opened from any browser on the shop LAN. |
-| A3 | Machine state is entered by people at first (start, pause, finish). Automatic machine data (MTConnect, FOCAS, OPC UA) is a later phase. |
-| A4 | Drawings and blueprints are uploaded files (PDF, PNG, DXF, STEP). Stored on disk, linked to the job. |
-| A5 | Single shop, single site, no customer login in MVP. |
-| A6 | Roles: Admin, Scheduler, Operator, Shipping. Simple login with a PIN or password. |
-| A7 | Shifts: one default calendar (for example Mon-Fri 06:00-16:00) kept in settings. Finish-time estimates use it. `[confirm shift hours]` |
-| A8 | No customer quality requirements are built in. Inspection and certificate fields are free-form until you give your customer's own documents. |
-| A9 | All rates are placeholders you enter in Settings: `[shop labor rate]`, `[setup labor rate]`, `[machine hourly rate per machine]`, `[overhead %]`, `[margin %]`, `[scrap allowance %]`. The app ships with no rate values. |
-| A10 | Operators log in at shop-floor tablets or PCs with a PIN (badge scan later). Office users log in with a password. |
-| A11 | The app includes its own accounting (section 5.13): invoices, payments, vendor bills, purchase orders, expenses, general ledger, financial statements. You have no accounting software. |
-| A13 | Your shop: 9 machines (4 lathes, 5 vertical mills), 5 people. These are settings, not built in. Machines and people are configurable for any shop (5.14). Capacity planning counts both machine hours and people hours (5.11). |
-| A14 | Overhead and margin are low. Quotes show cost to the cent, warn below a margin floor `[minimum margin %]`, and never hide a loss. |
-| A15 | Fixtures are optional per quote line. Most jobs have none. A fixture is a one-time cost, charged to the customer or absorbed, and reusable on repeat jobs. |
-| A16 | Accounting basis: accrual (answered). Chart of accounts, sales tax and fiscal year start are settings you or your accountant enter. No tax rates or account numbers are built in. A CPA should review the setup before you rely on the books. |
-| A17 | Payroll is out of scope. Logged labor hours export to CSV for whoever runs payroll. |
-| A18 | The app will be sold to other machine shops. Each shop runs its own install on its own computer (answered). Each company has its own settings and database file, so data never mixes. One code base. A hosted version is a later step. |
-| A19 | Nothing shop-specific is hard coded: machine count, machine types, people, roles, shifts, units (inch or metric), currency, date format, tax rules, accounts. Defaults come from a setup wizard and demo data. |
-| A20 | Unattended time is not a fixed setting. It is computed per job from cavities per load, loads that can be staged, and cycle time (5.15). |
-| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee: $50 (the price of 5 machines), so a 1 to 5 machine shop pays $50 a month. Annual plan: pay 10 months, get 12 (about 17% off, 2 months free): $100 per machine per year, minimum $500 per year. These were picked for you as sensible defaults and are not market-tested. Optional one-time setup fee: $250 per shop (import of machines, customers and tools, tax and account setup help, one training session). Also picked as a default, not market-tested. |
-| A24 | 30-day free trial (your proposal). A trial key works with all features and up to 20 machines. At expiry the app becomes read-only: data stays visible and exportable, nothing is deleted. Entering a paid key restores full use. |
-| A23 | Your shop: the longest safe unattended time is 4 hours (240 minutes), set as the default limit on each of your machines. Other shops set their own per machine. |
-| A21 | Selling software means license terms, support and tax or accounting rules per country. Those are outside this plan and need your own legal and accounting advice. |
-| A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
+| Machines and people | 9 machines (4 lathes, 5 vertical mills), 5 people. Both are settings, not code. |
+| Overhead and margin | Low. The app must show thin margins clearly and warn on losses. |
+| Fixtures | Optional per quote line. One-time cost. Most jobs have none. |
+| Accounting | Built in, accrual basis. No outside accounting software. |
+| Sales tax | Fully changeable per shop. Nothing built in. |
+| Unattended time | Depends on the job (cavities, loads). Longest safe unattended time on your machines: 4 hours. |
+| Selling | Each shop runs its own install on its own computer. |
+| Price | $10 per active machine per month. 30-day trial. $250 optional one-time setup fee. |
 
-## 3. Research: what popular machine shop software offers
+### Defaults I picked for you (not market-tested, change any)
 
-Sources are third-party roundups and vendor listings. Search results were thin on tool management and shipping detail, so features marked "verify" need a vendor demo or documentation check before you rely on them.
+| Topic | Default |
+|---|---|
+| Stack | Python 3.11, FastAPI, SQLite (one file per company), server-rendered pages with a little JavaScript. |
+| Machine status | Entered by people on tablets. Automatic machine data is later. |
+| Monthly minimum | $50 (the price of 5 machines). |
+| Annual plan | Pay 10 months, get 12: $100 per active machine per year, minimum $500 per year. |
+| Trial | 30 days, up to 20 machines, then read-only. |
+| Grace after a license ends | 14 days, then read-only. Data is never deleted or locked from export. |
+| Renewal | A key you issue, or automatic when the app is online. |
+| Margin definition | Margin on price (gross margin), not markup. Price = cost with overhead / (1 - margin). |
+| Payroll | Out of scope. Logged labor hours export to CSV. |
+| Language, units | English first. Inch or metric, set per company. |
+| Tablets | Operators use a tablet or PC browser at each machine. |
 
-| Product | Notable functions | Idea for us | Source |
+---
+
+## 2. Build order and milestones
+
+| Milestone | Tasks | You get | Gate before the next one |
 |---|---|---|---|
-| E2 Shop System | Scheduling whiteboard showing machine availability | Our machine board and drag-to-reorder queue | [SelectHub](https://www.selecthub.com/manufacturing/top-job-shop-software/) |
-| JobBOSS² | Job shop ERP for custom manufacturers and machine shops, make-to-order | Job, routing and cost tracking | [G2 compare](https://www.g2.com/compare/fulcrum-fulcrum-vs-jobboss2) |
-| Fulcrum | Cloud ERP, MRP and MES in one, real-time production tracking, automated data collection, job costing | Real-time status, job costing | [G2 compare](https://www.g2.com/compare/fulcrum-fulcrum-vs-jobboss2) |
-| MachineMetrics | Job-level monitoring and downtime analytics for CNC; connects to ERPs | OEE and downtime reasons; later machine data link | [Software Advice](https://www.softwareadvice.com/ca/manufacturing/job-shop-software-comparison/) |
-| Paperless Parts | Quoting, digital job travelers, document traceability | Digital traveler (job packet) printed or shown at the machine | [Software Advice](https://www.softwareadvice.com/ca/manufacturing/job-shop-software-comparison/) |
-| ProShop | Paperless web ERP, MES and QMS for regulated industries | Paperless work instructions, tool and inspection records on the job | [SourceForge compare](https://www.sourceforge.net/software/compare/JobBOSS-vs-ProShop-Adion-Systems) |
-| Workflow overview | Quote, schedule, purchase, inventory (material and tooling), job tracking, quality, shipping | Confirms our module list | [GuideFlow](https://www.guideflow.com/blog/machine-shop-software) |
+| M1 Shop floor | T1 to T20 | Machine board, jobs with documents, queue, tools, material, shipping, traveler, reports, backup | Run it on your own 9 machines for at least 2 weeks. Write down what you changed. |
+| M2 Quote and operators | T21 to T34 | Quoting, operator screens, capacity, KPIs, job costing | Quote 10 real jobs. Compare to your own numbers. |
+| M3 Money | T35 to T47 | Fixtures, purchase orders, bills, invoices, ledger, statements | Run next to your current records for one month-end. Accountant reviews the account setup. |
+| M4 Sellable | T48 to T59 | Configurable machines and people, cavities, tax engine, accrual entries, company setup, license check, two-company test | A second shop installs it from the guide with no help from you. |
+| M5 License manager | L1 to L6 | Issue and renew keys | Issue a trial key, install on a clean PC, see it expire into read-only. |
 
-Not found in the searches: pricing (vendors list "contact us"), and detail on ShopVue. Both are left out.
+Rule: M1 is what you first asked for. Do not start M2 until the M1 gate is passed. L1 (key format) is built before T58 because T58 needs it.
 
-### Extra functions to add, drawn from the research
+---
 
-1. Downtime reason capture with Pareto chart (MachineMetrics idea).
-2. OEE per machine: availability, performance, quality (MachineMetrics idea).
-3. Digital job traveler: one printable page with drawing, setup sheet, tools and material (Paperless Parts, ProShop idea).
-4. Job costing: planned vs actual hours and material (Fulcrum, JobBOSS² idea).
-5. Late-job alerts and "will this job make its due date" check.
-6. Drag-and-drop schedule with change-over time included (E2 whiteboard idea).
-7. Document revision control: only the latest drawing revision is shown at the machine, old ones are marked superseded.
-8. Barcode or QR on traveler, tools and material lots for fast scanning.
-9. Maintenance schedule per machine (hours-based and date-based).
-10. Scrap and rework counts per job.
-11. Audit log: who changed what and when.
-12. Quote and customer order capture. Now in scope, see sections 5.8 to 5.11.
+## 3. Conventions that apply to every task
 
-## 4. Scope and priorities
+- **Process:** failing test first, minimum code, run the task test and the full suite, run `python tools/nocomments.py check` (no comments or docstrings in code), commit with the PROGRESS update.
+- **Money:** exact decimal math, stored as integer cents or decimals, never floating point. Rounding rule is a company setting.
+- **Time:** stored in UTC, shown in the company time zone. Shift hours drive all finish-time math.
+- **No shop values in code:** no rates, no tax rates, no account numbers, no machine names. Demo data is a separate loadable file.
+- **Audit log:** every create, change, status move and money posting records user, time, old value, new value.
+- **Files:** uploads go in the company's uploads folder with a content hash. Replacing a file creates a new revision. Nothing is overwritten.
+- **Roles:** Admin, Office, Accounting, Scheduler, Operator, Shipping. Operators never see price, cost, margin or rates.
+- **Errors:** every action that can fail returns a plain-language message and leaves data unchanged.
+- **Read-only mode:** when the license is expired, all screens still open and export works. All create, edit and post actions are refused with a clear banner.
 
-### MVP (what you asked for)
+---
 
-- Machine board for 9 machines (visual, live).
-- Job create, edit, queue, status.
-- Expected finish for the running job and ordered next jobs.
-- Tool control.
-- Raw stock control.
-- Shipping.
+## 4. Modules in detail
 
-### Phase 2 (added): quoting, shop-floor screens, office screens
+### 4.1 Machines (T3, T48)
 
-- Quoting for labor, raw material and tool cost (5.8), with purchase requests for won jobs.
-- Operator screens: log in to a job, report status, read setup instructions, read blueprints (5.9).
-- Office screens: quote jobs, capacity planning, KPI dashboard, financial (5.10 to 5.12).
+**Fields:** name, type (from a company-editable list: lathe, vertical mill, horizontal mill, 5-axis, swiss, other), make, model, control, axes, work envelope, hourly machine rate, display order and group, active or retired.
 
-### Phase 3 (added): fixtures, purchasing and accounting
+**Limits per machine:** maximum unattended minutes (your machines: 240), pallets or bar feeder length, tool pockets.
 
-- Optional one-time fixtures on quotes, with a fixture library (5.8).
-- Purchase orders with receiving (5.13).
-- Built-in accounting: invoices, payments, vendor bills, expenses, general ledger, statements (5.13).
-- Labor capacity for 5 people on 9 machines (5.11).
+**Status list (editable):** Running, Setup, Idle, Down, Maintenance, plus any status the shop adds. Each status has a color and a flag "counts as available time" (used by utilization and OEE).
 
-### v2
+**Rules**
+- Any number of machines. The board layout adapts.
+- A retired machine keeps its history and does not count toward the license.
+- Adding a machine past the license limit is blocked (T58).
+- A machine cannot be retired while it has a Running or Queued job.
 
-Maintenance schedule, barcode scanning, alerts, payroll, bank feed import, automatic machine data.
+**Done when:** you can add the 9 machines in the wizard, retire one, and the board shows 8 cards and the license count drops by 1.
 
-### Later
+### 4.2 People and roles (T16, T49)
 
-Automatic machine data (MTConnect or FOCAS), customer portal, accounting export, mobile app.
+**Fields:** name, one or more roles, PIN (operators) or password (office), weekly shift pattern, time off, labor rate (Admin only), machine certifications (run, setup).
 
-## 5. Features in detail
+**Rules**
+- PIN is 4 to 6 digits, stored hashed. Five wrong tries lock that login for `[minutes]`. An Admin can unlock.
+- Operator sessions end after idle time `[minutes]`, and when the shift ends.
+- Permissions are role-based and editable per company. Cost and price are visible only to Admin, Office and Accounting.
+- The scheduler warns when a job's machine has nobody certified on the shift.
 
-### 5.1 Machine board (home page)
+**Done when:** an Operator cannot open a quote, a price or a rate by typing the URL, and gets a plain refusal.
 
-- One card per machine, in an auto-fit grid that works for any machine count (your shop: 9, 3 x 3). Cards can be grouped by machine type or cell. Machine name, type, state color:
-  - Running (green), Setup (blue), Idle (grey), Down (red), Maintenance (amber).
-- Each card shows:
-  - Current job number, part name, customer.
-  - Progress bar: parts done / quantity.
-  - Expected finish time and time left.
-  - Late flag if the finish time is after the due date.
-  - Next 2 queued jobs with their expected start time.
-- Click a card: full job detail, drawing viewer, setup sheet, start/pause/finish buttons.
-- Auto-refresh every 10 seconds.
-- Large-screen mode for a shop TV (big fonts, no menus).
+### 4.3 Shift calendar and finish-time calculation (T4, T8)
 
-### 5.2 Expected finish calculation
+**Calendar:** weekly pattern per company, per machine group, or per person, plus exception days (holiday, overtime). Default is one pattern for the whole company `[shift hours]`.
+
+**Algorithm.** Given a start moment and a number of work minutes, walk forward through shift windows, subtracting the minutes available in each window until none remain. The moment inside the last window is the finish time.
 
 ```
-run_minutes   = cycle_time_min * (quantity - parts_done)
-finish_time   = max(now, setup_end) + run_minutes, skipping non-shift time
-next_start    = finish_time + changeover_min of the next job
+remaining_run = cycle_min_per_part * (qty - parts_done)
+start_run     = max(now, setup_end)
+finish        = walk_shifts(start_run, remaining_run + pause_minutes_pending)
+next_start    = finish + changeover_min_of_next_job
 ```
 
-- `setup_end` = setup start + planned change-over, or the actual end if setup is finished.
-- Pauses and downtime extend the finish time.
-- The estimate is recalculated on every status change or parts-count update.
+**Worked example (sample shift Mon to Fri 06:00 to 16:00):** a job with 100 parts at 12 minutes each needs 1,200 minutes. It starts Monday 10:00. Monday has 360 minutes left (10:00 to 16:00), Tuesday has 600, so 240 minutes remain for Wednesday. Finish is Wednesday 10:00. The next job has a 90-minute change-over, so it starts Wednesday 11:30.
 
-### 5.3 Job (create / edit)
+**Rules**
+- Recalculate on every start, pause, resume, parts count, downtime event or queue change.
+- Unattended runs may continue outside shift hours if the job's load model says so (4.11). The finish time then follows the machine clock for those minutes.
+- If the finish is after the due date the job is flagged Late and the amount of lateness is shown.
+- Pauses and downtime add their duration when they end. While open they push the estimate out minute by minute.
 
-| Field | Notes |
-|---|---|
-| Job number | Auto, editable prefix |
-| Customer, part number, part name, revision | Text |
-| Quantity | Integer |
-| Cavities (parts per load), loads staged, load/unload time | See 5.15. Copied from the quote line. |
-| Cycle time | Minutes per part, decimal allowed |
-| Expected change-over time | Minutes (setup and teardown) |
-| Drawing | File upload, with revision |
-| Blueprint | File upload, with revision |
-| Setup sheet instructions | Rich text plus optional file and photos |
-| Program name / number | Text (the CNC program) |
-| Assigned machine and queue position | Set by the scheduler |
-| Due date, priority | Date, 1-3 |
-| Material | Link to stock item and quantity needed |
-| Tools required | Link to tool list, with tool number and offset |
-| Status | See below |
-| Notes | Free text |
+**Done when:** tests cover a job that spans a weekend, a holiday exception, a mid-run pause, and an unattended run past shift end.
 
-Job status flow:
+### 4.4 Jobs (T5, T10, T14)
 
-`Draft -> Ready -> Queued -> Setup -> Running -> Paused -> Completed -> Shipped`
-and `On hold`, `Cancelled` from most states.
+**Fields**
+- Identity: job number (auto, sequence per company), customer, part number, part name, revision, PO number.
+- Quantity and timing: quantity, cycle time per load, cavities, load/unload minutes, setup minutes, expected change-over minutes, due date, priority 1 to 3.
+- Documents: drawing, blueprint, setup sheet (see 4.5).
+- Setup: program name or number, setup instructions (text, photos), fixture (optional), tool list, material and amount per part.
+- Assignment: machine, queue position.
+- Status, notes.
 
-Rules: a job moves to Ready only when drawing, setup sheet, material and tools are all present. The app warns, and an Admin can override.
+**Status flow**
 
-### 5.4 Tool control
+| From | To | Who | Guard |
+|---|---|---|---|
+| Draft | Ready | Scheduler | Readiness check passes (below) or Admin override with a reason |
+| Ready | Queued | Scheduler | Machine chosen, machine can run this job |
+| Queued | Setup | Operator | Job is first in the machine queue or Scheduler approves |
+| Setup | Running | Operator | Setup time logged |
+| Running | Paused | Operator | Reason required |
+| Paused | Running | Operator | none |
+| Running | Completed | Operator | Parts made recorded; shortfall needs a reason |
+| Completed | Shipped | Shipping | At least one shipment covers the full quantity |
+| any before Completed | On hold | Scheduler | Reason required; frees the machine slot |
+| Draft, Ready, Queued, On hold | Cancelled | Scheduler | Reason required; material allocation released |
 
-- Tool master list: tool ID, type, size, holder, supplier, cost, min stock, storage location.
-- Tool life: counts parts or minutes of use per tool, shows remaining life, flags at a set threshold.
-- Checkout and return: who has which tool, which machine, which job.
-- Tool lists per job: required tools, with a check that each is available.
-- Reorder alert when stock falls below minimum.
-- Broken or worn tool log with reason.
+**Readiness check (job can become Ready only if all pass)**
+1. Latest drawing revision uploaded.
+2. Setup instructions present.
+3. Material allocated and enough in stock (or a purchase request exists).
+4. Every listed tool exists, and stock or life is enough.
+5. Fixture present if the job says it uses one.
+6. A machine type that can run it is set, and someone certified exists on a shift.
 
-### 5.5 Raw stock material control
+**Done when:** each transition has a test for allowed and refused cases, and the readiness check lists exactly which of the six items failed.
 
-- Material master: grade, shape, size, unit, supplier, cost per unit, minimum stock.
-- Stock lots: lot or heat number, received date, quantity on hand, location, certificate file (kept as uploaded, no interpretation).
-- Receive, issue to job, return, scrap. Every move is logged.
-- Allocation: reserve material for a job. The job shows a short-material warning.
-- Reorder alert for items below minimum.
-- Purchase request list. Purchase requests become purchase orders (5.13).
+### 4.5 Documents and revisions (T6, T30)
 
-### 5.6 Shipping
+- Kinds: drawing, blueprint, setup sheet, photo, certificate, program note.
+- Uploading a new file for the same kind creates revision B, C and so on. The old revision is marked Superseded and stays readable by Office only.
+- The operator screen shows only the latest revision, with a banner that names the revision and upload date.
+- Viewer supports pinch zoom, pan and page switch. PDF and common images in the first build. Other formats (DXF, STEP) are stored and downloadable, not previewed.
+- If a revision changes while a job is Running, the operator sees a "revision changed" prompt at the next screen load and the scheduler is told.
 
-- Ship from a completed job: choose quantity, create a shipment.
-- Packing list (printable): customer, job, part, quantity, packing details.
-- Fields: carrier, tracking number, ship date, box count, weight, customer PO.
-- Partial shipments tracked against job quantity.
-- Status: To ship -> Packed -> Shipped -> Delivered.
-- Certificate of conformance and other paperwork: attach files. The template content is `[supplied by you]`.
+**Done when:** a test uploads revision B while a job is running and proves the operator screen shows B and logs the prompt.
 
-### 5.7 Reports (MVP basics)
+### 4.6 Queue and schedule (T7, T11)
 
-- Jobs due this week and late jobs.
-- Machine utilization by day.
-- Material and tool low-stock list.
-- Shipments by date range.
+- Each machine has an ordered queue. Move a job up, down or to another machine.
+- Start times for queued jobs chain: each starts at the previous finish plus its own change-over time.
+- Moving a job recalculates both machines' queues and shows the change in finish and lateness before you confirm.
+- Warnings: the machine type cannot run the job, nobody certified, material not ready, due date missed.
+- Drag-and-drop on the schedule page is a screen over the same move action, so it can be tested without a browser.
 
-### 5.8 Quoting system
+**Done when:** tests move a job between machines and prove both queues, finish times and warnings update.
 
-Purpose: price a job from real labor, raw material and tool costs, and turn a won quote into a job.
+### 4.7 Machine board (T9)
 
-Quote inputs per line (one part, one or more quantity breaks, for example 10 / 50 / 200):
+- One card per active machine in an auto-fit grid, optionally grouped by machine type.
+- Card shows: status color, machine name, current job and part, customer, progress bar (made / quantity), time left, expected finish, a Late flag with days or hours late, next two queued jobs with their start times, and a "person needed by" time when the current stretch is unattended.
+- Refresh every 10 seconds. Click for the job detail and actions.
+- Data comes from one JSON feed so a wall screen and a phone use the same source.
 
-| Input | Source |
-|---|---|
-| Part, revision, customer, drawing file | Quote form, uploaded drawing |
-| Quantity breaks | Quote form |
-| Cycle time per part, setup time, change-over time | Quote form, or copied from an earlier job of the same part |
-| Material, size, amount per part, scrap allowance | Material master (cost per unit from latest stock lot) |
-| Tools used, tool cost, tool life in parts | Tool master |
-| Outside services (heat treat, plating) and cost | Quote form |
-| Fixture (optional, most lines have none) | Fixture library or a new one-time fixture |
-| Cavities (parts per load), cycle time per load, load/unload time | Quote form, or copied from an earlier job. See 5.15. |
-| Overhead % and margin % | Settings, overridable per quote |
+**Done when:** the feed for a seeded 9-machine shop matches the card values, and a Late job shows the flag.
 
-Cost build-up (all rates come from Settings, none built in):
+### 4.8 Tool control (T12)
 
-```
-loads           = ceil(qty / cavities)
-labor_cost      = setup_min/60 * setup_rate + attended_min_per_load*loads/60 * labor_rate
-machine_cost    = (setup_min + cycle_min_per_load*loads)/60 * machine_rate
-material_cost   = qty * material_per_part * (1 + scrap%) * unit_cost
-tool_cost       = qty * (tool_price / tool_life_parts)   summed over tools
-outside_cost    = sum of outside services
-direct_cost     = labor + machine + material + tool + outside + fixture_per_part
-price           = direct_cost * (1 + overhead%) * (1 + margin%)
-unit_price      = price / qty
-```
+- **Tool master:** code, type, size, holder, supplier, cost, storage location, minimum stock, life limit (parts or minutes), life used.
+- **Job tool list:** tool code, tool number in the program, offset note.
+- **Checkout and return:** who took which tool to which machine and job. Open checkouts older than a shift are flagged.
+- **Life:** parts made on a job add to the life used of each tool on that job's list. At 80% of life a warning shows on the operator screen; at 100% the job's readiness check fails for the next run.
+- **Broken or worn:** operator reports it, with a reason. The tool is retired or its life reset, and stock drops.
+- **Reorder:** stock below minimum creates a purchase request (4.12).
 
-Features:
+**Done when:** tests prove life accumulates per job, the 80% and 100% thresholds fire once, and a retired tool blocks readiness.
 
-- Cost breakdown shown per line and per quantity break, so the office sees where money goes.
-- Margin floor: the quote shows margin in dollars and percent. It turns red and asks for a reason to save if the margin is under `[minimum margin %]` or below zero. Because margins are low, a wrong cycle time or rate is the biggest risk, so the quote shows how much price changes for 10% more cycle time.
+### 4.9 Raw stock material (T13)
 
-Fixtures (optional, per quote line):
+- **Material master:** grade, shape, size, unit (inch or mm, feet or meters, pounds or kg), supplier, cost per unit, minimum stock.
+- **Lots:** lot or heat number, received date, quantity on hand, location, certificate file (stored as uploaded, not interpreted).
+- **Moves:** receive, issue to job, return from job, scrap, adjust. Every move is logged with who and why. Quantity never goes below zero without an Admin adjustment.
+- **Allocation:** a job reserves material. Reserved stock cannot be issued to another job. Short allocation shows on the job and in readiness.
+- **Cost:** weighted average or lot cost, set per company. Issue to job uses the lot cost.
 
-- A line has "No fixture" by default. Add one only when needed.
-- Fixture choices: use an existing fixture from the library (repeat job, cost already paid), or add a new one-time fixture with design hours, build hours, material and purchased parts.
-- Pricing choice per fixture: charge the customer as a one-time line `[fixture charge]`, spread over the quantity break `[parts to spread over]`, or absorb it in the price. The quote shows which.
-- Fixture is not charged again on repeat jobs that reuse it, unless you add wear or repair.
-- Library keeps: fixture ID, part number, customer, storage location, cost, who paid, last used. It is linked to the job and shown on the operator setup screen.
-- Quote versions (rev A, B, C) and status: Draft, Sent, Won, Lost, Expired. Reason code on Lost.
-- Printable quote for the customer: price per break, lead time, terms `[your terms text]`.
-- Lead time estimate from capacity planning (5.11): earliest finish given current load.
-- Copy from a past job or quote to start fast.
-- Won quote converts to a Draft job with all fields filled (cycle time, quantity, material, tools, drawing).
-- Purchase requests on win: raw material to buy (short vs stock), tools to buy (short vs stock or below life). Lists feed material and tool control. Requests turn into purchase orders (5.13).
-- Quoted vs actual: after the job ships, show quoted cost against actual cost (5.12) so cycle times and rates can be corrected.
+**Done when:** tests prove a second job cannot take reserved stock, a return restores the lot, and issue cost matches the rule.
 
-### 5.9 Operator screens (shop floor)
+### 4.10 Shipping (T15)
 
-Built for a tablet at the machine: large buttons, high contrast, few taps, works with gloves.
+- Create a shipment from a Completed job: quantity, boxes, weight, carrier, tracking number, ship date, customer PO.
+- Partial shipments are allowed. Shipped quantity cannot exceed made quantity. The job becomes Shipped when the sum equals the ordered quantity.
+- Packing list print view: customer, ship-to, job, part, revision, quantity, boxes, weight.
+- Certificate or inspection paperwork: attach files. The content is what you supply. The app does not generate quality documents.
+- Status: To ship, Packed, Shipped, Delivered.
 
-1. **Login:** PIN pad, shows name and assigned machine. Auto logout after idle time `[minutes]`.
-2. **My machine:** the current job and next jobs for the chosen machine, with expected finish.
-3. **Log in to job:** pick a job from the machine queue, press "Start setup" or "Start run". Time is booked to that operator, job and machine as labor time. Press "Log out of job" to stop the clock.
-4. **Report status:** one-tap buttons: Running, Paused, Down, Waiting for material, Waiting for tool, Inspection, Complete. Down and Paused ask for a reason from a short list. Enter parts completed and scrap count. Each report updates the machine board.
-5. **Setup instructions:** the setup sheet for the job: text, photos, program name, tool list with tool numbers, material, fixtures, change-over notes. Operator ticks setup steps off.
-6. **Blueprint viewer:** latest drawing revision full screen, pinch zoom and pan, page switch. Superseded revisions are blocked, with a banner showing the current revision.
-7. **Call for help:** flag to the scheduler or supervisor (material missing, tool broken).
+**Done when:** tests prove partial shipments, the over-ship refusal, and the job status change.
 
-### 5.10 Office screens: quote and job desk
+### 4.11 Cavities, loads and unattended time (T50, T52)
 
-- Quote list with filters (status, customer, age) and quote editor (5.8).
-- Win/loss list with reason codes.
-- Customer list and customer history (quotes, jobs, shipments).
-- Rate settings: labor, setup, machine rates, overhead, margin.
-- Purchase request list for material and tools.
+Unattended time depends on the job, not just the machine.
 
-### 5.11 Office screens: capacity planning
-
-- Load per machine per week: planned hours (setup + run + change-over of queued jobs) against available hours from the shift calendar. Shown as bars, over 100% in red.
-- Load by machine type, so you see which kind of machine is the bottleneck.
-- Weeks-ahead view, default 8 weeks.
-- People hours: your people against your machines (today 5 against 9, both configurable). Weekly people load = setup hours + attended run hours + inspection hours. It is compared with available people hours (shift calendar minus time off `[entered by you]`).
-- Attended time per job is computed from the job's cavities and loads (5.15), not typed in as a percent. More cavities per load means fewer loads, less loading time per part, and longer unattended stretches.
-- The screen shows both limits and names the tighter one: machines or people.
-- What-if: add an open quote (optionally weighted by `[win probability %]`) and see the new load.
-- Promise-date check: for a new quote, the earliest finish date given the load.
-- Overdue and at-risk jobs list.
-- Shows the effect of moving a job to another machine before you do it.
-
-### 5.12 Office screens: KPI and financial
-
-KPI dashboard (date range filter, by machine, customer, part):
-
-| KPI | Definition |
-|---|---|
-| Machine utilization | Run hours / available shift hours |
-| OEE | Availability x performance x quality, using logged run time, cycle time and scrap |
-| On-time delivery | Jobs shipped by due date / jobs shipped |
-| Setup time actual vs planned | Logged setup minutes against planned change-over |
-| Cycle time actual vs quoted | Logged run minutes per part against quote |
-| Scrap rate | Scrap parts / parts made |
-| Downtime by reason | Pareto of downtime minutes per reason |
-| Quote win rate | Won / (Won + Lost) |
-| Quote turnaround | Hours from request to quote sent |
-| Labor hours by operator | Logged hours (for scheduling, not for ranking people) |
-
-Financial screens:
-
-- Job cost: actual labor, machine time, material issued and tools used, against the quoted cost, per job.
-- Margin per job, per customer, per part, per month.
-- Revenue shipped by month and by customer.
-- Open quote value, and weighted pipeline.
-- Work in progress value (cost booked on jobs not yet shipped).
-- Late jobs and their money at risk.
-- CSV export for your accounting software.
-- Role rule: only Admin and Office roles see cost and margin. Operators never see prices or margin.
-
-### 5.13 Built-in accounting (accrual basis)
-
-Goal: replace accounting software for a small shop. Money records come from the shop events, so nobody types the same thing twice.
-
-Modules:
-
-| Module | What it does |
-|---|---|
-| Chart of accounts | Account list you set up: assets, liabilities, equity, revenue, cost of goods, expenses. Starter list is offered as an editable template `[reviewed by your accountant]`. |
-| General ledger | Double entry. Every posting has equal debits and credits. The app refuses an unbalanced entry. Entries are never deleted: fix with a reversing entry. Audit log on every change. |
-| Customer invoices | Create from a shipment or a job. Lines from quote price. One-time fixture line when charged. Sales tax lines from your tax settings. Print or PDF. Numbering in sequence. |
-| Accounts receivable | Open invoices, payments received (cash, check, transfer), partial payments, credit notes, aging report (current, 30, 60, 90). |
-| Purchase orders | Create from purchase requests (material, tools, fixtures, outside services). Send, receive against stock, partial receipts. Receiving updates material and tool stock. |
-| Vendors and bills | Vendor list. Bill entered from a PO receipt or by hand. Attach the bill file. |
-| Accounts payable | Open bills, due dates, payments made, aging report. |
-| Expenses | Rent, utilities, insurance, software and similar. Category, vendor, date, amount, receipt file. Recurring entries. |
-| Bank accounts and reconciliation | Record deposits and payments. Mark items cleared against a bank statement balance you type or import as CSV. |
-| Job costing link | Material issued, tools used, labor hours at the labor rate, outside services and fixtures post to the job. Shipping a job posts cost of goods sold. |
-| Financial statements | Profit and loss, balance sheet, trial balance, cash position, by month, quarter, year. Gross margin by job, customer and part. |
-| Sales tax | Fully changeable tax engine (see below). Tax collected report by period. |
-| Period close | Lock a closed month so old entries cannot change. |
-| Export | CSV of the ledger, invoices, bills and the tax report, for your accountant. |
-
-Sales tax engine (all values are settings, none built in, so it fits any state, province or country):
-
-- Tax codes: name, rate, effective-from date. Old rates stay for old invoices.
-- Several taxes on one invoice (for example state plus city), with optional compound tax.
-- Jurisdictions and a rule that picks the tax code from the customer ship-to address or a code you set per customer.
-- Taxable or non-taxable per invoice line type (parts, services, fixture charge, freight).
-- Customer exemptions with a certificate number, file and expiry date.
-- Tax-inclusive or tax-exclusive pricing, and the rounding rule (per line or per invoice).
-- Tax payable account per code, and a tax report by code and period.
-- Rate changes take effect by date, with no code change.
-- Every shop sets up its own tax in its own install: tax codes start empty, the wizard asks for them, and a CSV import is offered. Nothing is shared between shops, and nothing is built in.
-
-Automatic postings (the rules are settings, with no built-in account numbers):
-
-- Material received: stock up, payable up.
-- Material issued to a job: work in progress up, stock down.
-- Labor logged: work in progress up (hours x labor rate).
-- Job shipped: cost of goods sold up, work in progress down.
-- Invoice created: receivable up, revenue up, tax payable up.
-- Payment received: bank up, receivable down.
-- Bill paid: payable down, bank down.
-
-Accrual rules:
-
-- Revenue is recorded when the invoice is created (job shipped), not when paid.
-- Expenses and material cost are recorded when the bill is entered or goods are received, not when paid.
-- Month-end entries: accrued expenses (bills not yet received), prepaid expenses, and optional depreciation `[asset list entered by you]`, with reversing entries next month.
-- Work in progress and finished-goods value follow job costing (labor, material, tools, fixtures).
-- Cash position is shown separately from profit, so you see both.
-
-Rules:
-
-- Only Admin and Office-Accounting roles see or post to the ledger.
-- No card numbers or bank logins are stored.
-- Payroll is not included (A17).
-- Not tax or legal advice. Have your accountant check the account setup, tax settings and year-end.
-
-### 5.14 Configuration for any shop (sold to other companies)
-
-Everything below is a setting. Another shop with 3 machines and 2 people, or 20 machines and 30 people, uses the same code.
-
-Company settings:
-
-- Company name, logo, address, currency, units (inch or metric), date and number format, time zone, language `[English first]`.
-- Setup wizard on first run: company info, units, shifts, machines, people, tax, chart of accounts template, rates. Skippable steps with a checklist.
-- Demo data you can wipe in one click.
-- CSV import for machines, customers, materials, tools, vendors, open jobs.
-
-Machine configuration (add, edit, retire, any count):
-
-- Name, make, model, type (for example lathe, vertical mill, horizontal mill, 5-axis, swiss, other `[your list]`; your shop uses 4 lathes and 5 vertical mills), control, axes.
-- Capabilities and limits: work envelope, spindle, bar feeder or pallet changer, number of pallets or bar length, tool pocket count, maximum unattended hours `[set per machine]`.
-- Hourly machine rate, shifts it works, cell or group, display order and color.
-- Status workflow can be edited (add a state like "Waiting for inspection").
-- Retired machines keep their history.
-
-People configuration (any number of people):
-
-- Name, role (operator, setup person, programmer, inspector, shipping, office, owner), PIN, login.
-- Skills and machine certifications: who may run or set up which machine. The scheduler warns on a job with nobody certified.
-- Shifts and weekly hours, time off, labor rate (visible to Admin only).
-- Several roles per person.
-- Permissions are role-based and editable.
-
-Multi-company:
-
-- One database file and one uploads folder per company. No shared data.
-- A license key per company, checked offline on the shop's own computer, that sets the company name, the number of active machines allowed, and the end date (price by machine count, A22; trial, A24).
-- Renewal: a monthly or annual key you issue, or an automatic renewal when the app is online. Grace period after the end date: 14 days, then read-only. Payment is collected by you outside the app, using your own invoices.
-- Adding a machine past the licensed count is blocked with a clear message and a link to upgrade. Retired machines do not count. Existing data stays readable and the app never deletes data when a license ends.
-- Upgrade means entering a new key. No internet needed to run.
-- Backup and restore per company.
-- Admin can export all company data.
-- The app never contains one company's rates, tax rules, accounts or customers in its code.
-
-### 5.15 Cavities, loads and unattended time
-
-Unattended time depends on the job, not on the machine alone.
-
-Per job (or quote line) inputs:
+**Inputs per job or quote line**
 
 | Input | Meaning |
 |---|---|
-| Cavities per load | Parts made per cycle in the fixture or on the pallet |
-| Cycle time per load | Minutes for one load, so cycle time per part is this divided by cavities |
-| Load/unload time | Minutes a person must be at the machine per load |
-| Loads staged | How many loads can run before a person must come: pallets, bar feeder length, parts per bar, tombstone sides, robot or part catcher |
-| Limits | Tool life, chip bin or coolant limit, inspection interval `[from machine and job]`. Machine maximum unattended time: 240 minutes on your machines (A23). |
+| Cavities | Parts made per cycle in the fixture or on the pallet |
+| Cycle minutes per load | Time for one load. Cycle per part = this / cavities. |
+| Load/unload minutes | Time a person must be at the machine per load |
+| Inspection minutes per load | Person time per load for checks, may be 0 |
+| Loads staged | Loads that can run before a person must come (pallets, bar feeder, tombstone sides, robot) |
+| Limits | Tool life, chip or coolant limit, inspection interval, and the machine's maximum unattended minutes |
 
 ```
-parts_per_cycle      = cavities
-loads                = ceil(qty / cavities)
-unattended_minutes   = min(loads_staged * cycle_min_per_load,
-                           tool_life_limit, machine_max_unattended, other limits)
-attended_per_load    = load_unload_min + inspection_min_per_load
-attended_share       = attended_per_load / cycle_min_per_load
+loads              = ceil(qty / cavities)
+unattended_minutes = min(loads_staged * cycle_min_per_load, machine_max_unattended, tool_life_limit, other_limits)
+attended_per_load  = load_unload_min + inspection_min_per_load
+attended_share     = attended_per_load / cycle_min_per_load
 ```
 
-Uses:
+**Worked example (sample):** 2 cavities, 20 minutes per load, 3 minutes load/unload, 1 minute inspection, 3 loads staged, machine limit 240. Staged loads give 60 minutes, which is under the limits, so the unattended stretch is 60 minutes. Attended per load is 4 minutes, so the attended share is 20%. For 100 parts, loads = 50.
 
-- Quote: labor cost counts attended minutes, not full cycle time. More cavities lowers labor per part. The quote shows cost per part at 1, 2, 4 cavities if the fixture allows it.
-- Fixture: library stores cavity count the fixture supports, so the quote can pick it.
-- Capacity: attended minutes drive people hours. One person can cover several machines when the attended share is low.
-- Schedule: shows when a person must return to a machine (end of unattended stretch) and warns when two machines need a person at the same time.
-- Operator screen: shows loads left and time until the next load or inspection.
-- Actual vs planned: logged attended time and parts per load feed back into the next quote.
+**Schedule effects**
+- The schedule shows the time a person must return to each machine.
+- It warns when two machines need a person at the same minute and fewer people than that are on shift.
+- A stretch can never exceed the machine limit (your machines: 240 minutes).
 
-### 5.16 License manager app (separate app, for you only)
+**Done when:** tests cover each limit being the binding one, a 4-hour cap, and the two-machines-at-once warning.
 
-A second small app that you run on your own PC. Shops never get it. It sells and tracks licenses for the shop app.
+### 4.12 Purchasing (T39)
 
-Why separate: the private signing key must stay with you. The shop app only holds the public key and can check a key but never make one.
+- **Vendors:** name, contact, terms.
+- **Purchase requests:** made automatically from short material, tools below minimum, and won quotes. Status: Open, Ordered, Cancelled.
+- **Purchase orders:** built from requests, one vendor per PO, lines of kind material, tool, fixture material or outside service. Status: Draft, Sent, Partly received, Received, Closed.
+- **Receiving:** receive against a PO line. Partial receipts allowed. Receiving adds stock (material lots, tool quantity) at the PO unit cost and posts the accounting entry (4.17).
 
-Features:
+**Done when:** tests receive a PO in two parts and prove stock, remaining quantity and posting.
 
-| Area | What it does |
+### 4.13 Quoting (T21 to T26, T35, T36, T51)
+
+**Inputs per quote line** (one part, one or more quantity breaks): part, revision, customer, drawing, cavities, cycle minutes per load, load/unload and inspection minutes, setup minutes, change-over minutes, material and amount per part, scrap allowance, tools with price and life in parts, outside services, optional fixture.
+
+**Formulas** (all rates come from the active rate card):
+
+```
+loads          = ceil(qty / cavities)
+labor_cost     = setup_min/60 * setup_rate + attended_per_load * loads / 60 * labor_rate
+machine_cost   = (setup_min + cycle_min_per_load * loads) / 60 * machine_rate
+material_cost  = qty * material_per_part * (1 + scrap_pct) * unit_cost
+tool_cost      = qty * sum(tool_price / tool_life_parts)
+outside_cost   = sum of outside services
+fixture_cost   = per fixture pricing mode (below)
+direct_cost    = labor + machine + material + tool + outside + fixture_absorbed
+cost_with_oh   = direct_cost * (1 + overhead_pct)
+price          = cost_with_oh / (1 - margin_pct)
+unit_price     = price / qty
+```
+
+**Worked example (all sample numbers).** Quantity 100, 2 cavities, 20 min per load, 3 min load/unload, 1 min inspection, 120 min setup. Sample rates: setup rate $45/h, labor rate $40/h, machine rate $30/h, overhead 10%, margin 8%. Material $3.00 per part, 5% scrap. One tool at $60 with 500-part life.
+
+| Line | Math | Amount |
+|---|---|---|
+| Loads | 100 / 2 | 50 |
+| Labor | 120/60 x 45 + 4 x 50/60 x 40 | $223.33 |
+| Machine | (120 + 20 x 50)/60 x 30 | $560.00 |
+| Material | 100 x 3.00 x 1.05 | $315.00 |
+| Tool | 100 x 60/500 | $12.00 |
+| Direct cost | | $1,110.33 |
+| With overhead | x 1.10 | $1,221.37 |
+| Price | / 0.92 | $1,327.57 |
+| Unit price | / 100 | $13.28 |
+| Margin dollars | price minus cost with overhead | $106.21 |
+
+The app keeps full precision and rounds only the shown amounts, so a displayed line can differ by one cent from the lines around it (here 1,327.57 minus 1,221.37 shows as 106.20 but the exact margin is 106.21). Tests assert the exact values.
+
+**Sensitivity (the low-margin guard).** If the cycle runs 10% longer (22 instead of 20 minutes per load), machine cost rises to $610.00, cost with overhead to $1,276.37, and at the same price the margin falls from 8.0% to 3.9% ($51.21). The quote screen shows this line next to every price. Margin below your minimum `[minimum margin %]` turns red and needs a reason to save. Margin at or below zero cannot be sent without Admin approval.
+
+**Fixtures (optional, default "No fixture")**
+- Library entry: code, part, customer, cavities it supports, location, cost, who paid, last used.
+- New one-time fixture: design hours, build hours (at the rates), material and purchased parts.
+- Pricing mode per line: Charge (a separate one-time quote line), Spread (cost divided over `[parts to spread over]`, added to each unit), Absorb (inside direct cost).
+- A repeat job that reuses a library fixture adds no fixture cost, and the quote tells you so. Wear or repair can be added as a line.
+
+**Cavity comparison:** where the chosen fixture allows it, the quote shows unit price at 1, 2 and 4 cavities.
+
+**Quote record:** number, customer, revisions A, B, C (each frozen when sent), status Draft, Sent, Won, Lost, Expired, valid-until date, lost reason, quantity breaks, lead time (from capacity, 4.15), terms text `[your terms]`.
+
+**Print view:** price per break, lead time, validity, terms. No cost breakdown on the customer copy.
+
+**Win:** the quote converts to a Draft job with all fields copied, and creates purchase requests for material and tools that stock does not cover.
+
+**Quoted vs actual (after the job ships):** compares quoted and actual labor, machine hours, material and tool cost, so rates and cycle times can be corrected. Feeds 4.16 job costing.
+
+**Done when:** tests reproduce the worked example to the cent, the sensitivity line, each fixture mode, the margin warning and block, revision freezing and the won-quote conversion.
+
+### 4.14 Operator screens (T27 to T30)
+
+For a tablet at the machine: large buttons, high contrast, few taps, usable with gloves.
+
+1. **Login:** PIN pad. Shows name and assigned machine.
+2. **My machine:** current job, next jobs, expected finish, loads left, time until the next required visit.
+3. **Log in to a job:** Start setup or Start run. Time books to this person, job and machine as a labor entry. Log out stops the clock. One person can be on several machines only if the job's attended share allows it (warning, not block).
+4. **Report status:** buttons for Running, Paused, Down, Waiting for material, Waiting for tool, Inspection, Complete. Paused and Down need a reason from a short company list. Enter parts completed and scrap with a reason.
+5. **Setup instructions:** text, photos, program name, tool list with numbers, material, fixture, change-over notes.
+6. **Blueprint viewer:** latest revision only (4.5).
+7. **Call for help:** flag to the scheduler with a short message.
+
+**Rules:** open labor entries close automatically at shift end and are flagged for review. An operator never sees prices or rates.
+
+**Done when:** tests cover login lockout, labor entries including auto-close, status reports updating the board, and the revision guard.
+
+### 4.15 Capacity planning (T31, T37)
+
+- **Machine load per week:** planned hours (setup + run + change-over) of queued jobs per machine and per machine type, against available hours from the shift calendar. Over 100% shows red. Default view 8 weeks.
+- **People load per week:** setup hours + attended run hours + inspection hours, against available people hours (shifts minus time off). The screen names the tighter limit: machines or people.
+- **Promise date:** for a new quote, the earliest finish given current load, shown on the quote as lead time.
+- **At-risk list:** jobs that will miss their due date at the current queue.
+- **Move preview:** before moving a job to another machine, shows the change in load and lateness.
+
+**Worked example (sample):** 9 machines x 40 hours = 360 machine hours a week. 5 people x 40 hours = 200 people hours. If the queued jobs need 300 machine hours but 260 people hours, the screen shows machines at 83% and people at 130% and names people as the limit.
+
+**Done when:** tests reproduce the example and a promise-date calculation.
+
+### 4.16 KPIs and job costing (T32, T33)
+
+**KPIs (date range filter, by machine, customer, part):**
+
+| KPI | Definition |
 |---|---|
-| Customers | Shop name, contact, address, notes, install date, machine count history |
-| Plans and pricing | Settings you edit: price per machine per month, monthly minimum, annual factor (10 for 12), trial days and machine limit, grace days, setup fee. Defaults from A22 and A24. Price math uses these settings. |
-| Issue a license | Choose customer, plan (trial, monthly, annual), machine count, start date. The app computes the price, end date and signs a license key. Shows the key as text to paste and as a file to send. |
-| Renewals | List of licenses ending in the next 60 days. One click to issue the renewed key. Change machine count up or down at renewal. |
-| Trials | Trials running, days left, trials ending this week, convert to paid in one step |
-| Orders and payments | Record each sale: license fee, setup fee, amount, date due, date paid, method. Open and paid lists. CSV export for your own bookkeeping. |
-| Setup fee | Optional line on an order. Mark done when the setup is delivered. |
-| Support log | Date, customer, minutes spent, topic. Shows support hours per customer against revenue, so you can check the price. |
-| Reports | Monthly recurring revenue, annual recurring revenue, active machines, trial to paid rate, renewals due, customers by machine count, support hours per customer |
-| Keys | Sign with a private key stored encrypted, unlocked with your passphrase. Key ID in every license. The shop app can hold several public keys so you can rotate. |
-| Safety | Audit log of every key issued. Backup and restore. A short license term is the revoke method, because shop apps run offline. A signed revoke list file can be imported by a shop if needed. |
+| Utilization | Run hours / available shift hours |
+| OEE | Availability x performance x quality. Availability = run time / planned time. Performance = (ideal cycle x parts) / run time. Quality = good parts / total parts. |
+| On-time delivery | Jobs shipped on or before due date / jobs shipped |
+| Setup actual vs planned | Logged setup minutes against planned change-over |
+| Cycle actual vs quoted | Logged run minutes per part against the quote |
+| Scrap rate | Scrap parts / parts made |
+| Downtime by reason | Pareto of minutes per reason |
+| Quote win rate | Won / (Won + Lost) |
 
-License contents (signed): company name, machine limit, plan, start date, end date, key ID, format version. No personal data beyond the company name.
+**Job cost:** actual labor (hours x labor rate), machine time (hours x machine rate), material issued, tool life used, outside services and fixtures, against the quoted cost. Margin per job, per customer, per part, per month.
 
-How it connects to the shop app (T58): same shared signing and verifying code, so a key issued here is accepted there, and a trial or expired key puts the shop app in read-only mode.
+**Money views:** revenue shipped by month and customer, open quote value, work in progress value, late jobs and the money at risk. CSV export.
 
-Not included: taking card payments, emailing customers from the app, a customer portal, automatic online renewal service (later step).
+**Done when:** each KPI has a test with hand-calculated numbers.
 
-## 6. Data model (core tables)
+### 4.17 Accounting, accrual basis (T38 to T47, T54)
 
-| Table | Key columns |
-|---|---|
-| `machine` | id, name, type, status, notes |
-| `job` | id, number, customer, part_no, part_name, revision, qty, qty_done, cycle_min, changeover_min, due_date, priority, status, machine_id, queue_pos, setup_notes, program, created_at |
-| `job_event` | id, job_id, machine_id, type (start, pause, resume, finish, count), qty, reason, at, user_id |
-| `document` | id, job_id, kind (drawing, blueprint, setup, cert), revision, path, superseded, uploaded_at |
-| `tool` | id, code, type, size, holder, location, qty_on_hand, min_qty, life_limit, life_used |
-| `job_tool` | job_id, tool_id, tool_no, offset_note |
-| `tool_checkout` | id, tool_id, user_id, machine_id, job_id, out_at, in_at |
-| `material` | id, grade, shape, size, unit, min_qty |
-| `stock_lot` | id, material_id, lot_no, qty_on_hand, location, received_at, cert_path |
-| `job_material` | job_id, material_id, qty_needed, lot_id, qty_issued |
-| `stock_move` | id, lot_id, job_id, kind, qty, at, user_id |
-| `shipment` | id, job_id, qty, carrier, tracking, ship_date, boxes, weight, status |
-| `user` | id, name, role, pin_hash |
-| `audit_log` | id, user_id, entity, entity_id, action, at |
-| `shift_calendar` | weekday, start, end |
-| `customer` | id, name, contact, terms_note |
-| `rate_card` | id, name, labor_rate, setup_rate, overhead_pct, margin_pct, scrap_pct, effective_from |
-| `machine_rate` | machine_id, hourly_rate, effective_from |
-| `quote` | id, number, customer_id, revision, status, lost_reason, created_by, sent_at, valid_until, job_id |
-| `quote_line` | id, quote_id, part_no, part_name, qty, cavities, cycle_min_per_load, load_unload_min, setup_min, changeover_min, material_id, material_per_part, outside_cost, drawing_doc_id |
-| `quote_line_tool` | quote_line_id, tool_id, tool_price, tool_life_parts |
-| `quote_cost` | quote_line_id, labor, machine, material, tool, outside, overhead, margin, unit_price, total_price |
-| `purchase_request` | id, kind (material, tool), item_id, qty, quote_id, job_id, status, requested_at |
-| `labor_entry` | id, user_id, job_id, machine_id, kind (setup, run), start_at, end_at |
-| `downtime_event` | id, machine_id, job_id, reason, start_at, end_at |
-| `scrap_entry` | id, job_id, qty, reason, at, user_id |
-| `setup_step_check` | id, job_id, step_no, done_by, done_at |
-| `help_call` | id, machine_id, job_id, message, raised_at, closed_at |
-| `fixture` | id, code, part_no, customer_id, location, cost, design_hours, build_hours, paid_by, created_at, last_used_at |
-| `quote_line_fixture` | quote_line_id, fixture_id, pricing (charge, spread, absorb), spread_qty, charge_amount |
-| `job_fixture` | job_id, fixture_id |
-| `job_load_plan` | job_id, cavities, cycle_min_per_load, load_unload_min, inspection_min_per_load, loads_staged, unattended_limit_note |
-| `time_off` | id, user_id, start_date, end_date |
-| `company` | id, name, logo_path, currency, units, date_format, time_zone, language, fiscal_year_start, license_key |
-| `machine_type` | id, name |
-| `machine_limit` | machine_id, max_unattended_min, pallets, bar_feeder_mm, tool_pockets |
-| `person_role` | user_id, role |
-| `person_skill` | user_id, machine_id, level (run, setup) |
-| `tax_jurisdiction` | id, name, rule |
-| `customer_tax_exemption` | customer_id, certificate_no, file_path, expires_on |
-| `adjusting_entry_rule` | id, kind (accrual, prepaid, depreciation), account_id, reverses_next_period |
-| `account` | id, code, name, type, active |
-| `journal_entry` | id, date, memo, source (invoice, bill, payment, stock, manual), source_id, reversed_by, locked |
-| `journal_line` | id, entry_id, account_id, debit, credit |
-| `vendor` | id, name, contact, terms |
-| `purchase_order` | id, number, vendor_id, status, ordered_at |
-| `purchase_order_line` | id, po_id, kind (material, tool, fixture, service), item_id, qty, unit_cost, received_qty |
-| `bill` | id, vendor_id, po_id, number, date, due_date, total, status, file_path |
-| `invoice` | id, number, customer_id, job_id, shipment_id, date, due_date, tax_total, total, status |
-| `invoice_line` | id, invoice_id, description, qty, unit_price, tax_code_id |
-| `payment` | id, kind (received, paid), invoice_id, bill_id, bank_account_id, amount, date, method |
-| `tax_code` | id, name, rate, compound, inclusive, jurisdiction_id, effective_from |
-| `expense` | id, vendor_id, account_id, date, amount, receipt_path, recurring_rule |
-| `bank_account` | id, name, account_id, statement_balance, reconciled_through |
-| `accounting_period` | id, start, end, closed_at |
+**Ledger rules**
+- Double entry. The app refuses an entry whose debits do not equal credits.
+- Entries are never edited or deleted. Fix with a reversing entry. Every entry shows its source (invoice, bill, receipt, stock move, manual).
+- Closed periods are locked. Posting into a locked period is refused.
+- Chart of accounts is a company setting. The app offers an editable starter template marked "to be reviewed by your accountant" and uses account roles (Inventory, Work in progress, Cost of goods sold, Receivables, Revenue, Tax payable, Payables, Received-not-billed, Bank, Accrued expenses, Prepaid, Labor applied). Roles map to the company's accounts in settings.
 
-## 7. Architecture
+**Automatic postings**
+
+| Event | Debit | Credit |
+|---|---|---|
+| PO line received | Inventory (material or tools) | Received-not-billed |
+| Vendor bill entered for received goods | Received-not-billed | Payables |
+| Vendor bill for an expense | Expense account | Payables |
+| Bill paid | Payables | Bank |
+| Material issued to job | Work in progress | Inventory |
+| Tool life used on job | Work in progress | Inventory (tools) |
+| Labor logged | Work in progress | Labor applied |
+| Job shipped (cost of shipped part of qty) | Cost of goods sold | Work in progress |
+| Invoice created | Receivables | Revenue and Tax payable |
+| Payment received | Bank | Receivables |
+| Month-end accrual for unbilled expense | Expense | Accrued expenses (reverses on day 1 next month) |
+| Prepaid expense paid | Prepaid | Bank (then monthly: Expense / Prepaid) |
+| Invoice void | Reverse the original entry | |
+
+Payroll is outside the app. The accountant records wages once a month (Debit wages expense, Credit bank). The difference between wages and Labor applied shows as labor variance.
+
+**Invoices**
+- Created from a shipment or a job. Lines come from the quote price. A one-time fixture line appears when its mode was Charge.
+- Numbering is a gapless sequence per company. Voiding keeps the number and creates a reversing entry. A corrected invoice is a new number (credit notes are a later feature).
+- Payments: cash, check, transfer. Partial payments allowed. Aging report: current, 30, 60, 90 days.
+
+**Sales tax engine (all settings, none built in)**
+- Tax codes start empty. The wizard and a CSV import add them. Each has name, rate, effective-from date, compound flag, inclusive or exclusive flag, payable account.
+- The code for an invoice comes from a rule on the customer or ship-to address. An invoice can carry several taxes.
+- Line types (parts, services, fixture charge, freight) are marked taxable or not per company.
+- Customer exemptions store certificate number, file and expiry. After expiry the exemption stops applying.
+- The rate used is the one effective on the invoice date. Old invoices never change.
+- Rounding per line or per invoice (company setting).
+
+**Worked example (sample rates):** a $1,000.00 taxable line with a 5% state tax and a 2% compound city tax. State tax $50.00. City tax is 2% of ($1,000.00 + $50.00) = $21.00. Total tax $71.00, invoice total $1,071.00. If the city tax were not compound it would be $20.00.
+
+**Statements:** profit and loss, balance sheet, trial balance, cash position (shown apart from profit), margin by job, accounts receivable and payable aging, tax collected by code and period, all by month, quarter and year. CSV export of ledger, invoices, bills and the tax report.
+
+**Safety:** only Admin and Accounting post or view the ledger. No card numbers or bank logins are stored. This is not tax or legal advice: an accountant must review the accounts, tax setup and year-end before you rely on the books.
+
+**Done when:** tests prove every posting row balances, the unbalanced entry refusal, the period lock, the tax worked example, void and reissue, and that the trial balance sums to zero after the full quote-to-cash run.
+
+### 4.18 Configuration and many shops (T55 to T57, T59)
+
+- **Company settings:** name, logo, address, currency, units, date and number format, time zone, language, fiscal year start, accounting basis (accrual), rounding rules.
+- **Setup wizard (first run):** company info, units, shifts, machines, people, tax codes, chart template, rates, license key. Every step can be skipped and finished later from a checklist.
+- **Import:** CSV for machines, customers, materials, tools, vendors, open jobs, tax codes. A dry run shows errors before anything is saved.
+- **Demo data:** loadable and removable in one click.
+- **One company per install:** one database file and one uploads folder. A second company is a second install or a second data folder. Data never mixes.
+- **Backup and restore:** a daily backup of the database and uploads, restorable per company. One copy should be kept off the PC.
+- **Support package:** written install, setup and backup guide, so a shop can start without you.
+
+**Done when:** the two-company test (T59) runs a 3-machine, 2-person shop and a 20-machine, 30-person shop with different units, tax and currency, and proves no data crosses.
+
+### 4.19 Licensing (T58 and L1 to L6)
+
+**License contents (signed):** format version, key ID, company name, machine limit, plan (trial, monthly, annual), start date, end date. No other personal data.
+
+**Signing:** the license manager signs with a private key stored encrypted by your passphrase. The shop app holds only public keys (it can hold several, matched by key ID, so you can rotate). The signature scheme and library are chosen in L1 from a well-known vetted option.
+
+**States in the shop app (checked offline)**
+
+| State | When | What the user sees |
+|---|---|---|
+| Active | now between start and end | Normal |
+| Trial | plan is trial and active | Banner with days left |
+| Grace | up to 14 days after end | Warning banner, everything works |
+| Read-only | after grace, or invalid or missing key | Banner. View and export only. Entering a valid key restores full use. |
+
+**Machine limit:** active machines must not exceed the limit. Adding one past it is refused with a message. Retired machines do not count.
+
+**Clock safety:** the app stores the latest date it has seen. If the system clock jumps back by more than 2 days the app shows a warning and treats the license as read-only until the clock is fixed.
+
+**Price calculator in the license manager (settings, not code)**
+
+| Case (sample machine counts) | Math | Result |
+|---|---|---|
+| 9 machines, monthly | 9 x $10 | $90 per month |
+| 3 machines, monthly | 3 x $10 = $30, under the $50 minimum | $50 per month |
+| 9 machines, annual | 9 x $10 x 10 months | $900 per year |
+| 3 machines, annual | 3 x $10 x 10 = $300, under the $500 minimum | $500 per year |
+| Setup fee (optional) | one time | $250 |
+
+**License manager (L1 to L6, first version)**
+- Customers: shop name, contact, notes.
+- Pricing settings with the calculator above.
+- Issue a license: choose customer, plan, machine count, start date. Shows the price, end date and the key as text and as a file.
+- Renewals: list of licenses ending in 60 days. One click issues the next key, with a changed machine count if needed.
+- Audit log of every key issued.
+- Left for later (v2): orders and payment tracking, support log, recurring revenue reports, key rotation screens, signed revoke list. Short license terms are the revoke method until then. Track early sales in a spreadsheet.
+
+**Done when:** a key from L5 is accepted by T58 on a clean install, expires into grace and then read-only on schedule, and a renewal key restores full use.
+
+---
+
+## 5. Data model (entities, not columns)
+
+Exact columns are decided inside each task's tests. This list fixes the entities and the rules that join them.
+
+| Module | Entities | Key rules |
+|---|---|---|
+| Company | company, setting, user, role, permission, audit log | One company per database. Audit log is append-only. |
+| Shop floor | machine, machine type, machine limit, status definition, shift pattern, shift exception, time off | Retired machines keep history. |
+| Jobs | customer, job, job event, job load plan, document (with revision), job tool, job material, job fixture | Document revisions never overwrite. Job events are append-only. |
+| Queue | queue entry (machine, position, planned start, planned finish) | One position per job. Recomputed on change. |
+| Tools | tool, tool checkout, tool life entry | Life entries come from job parts counts. |
+| Material | material, stock lot, stock move, allocation | Stock moves are append-only. Quantity is the sum of moves. |
+| Shipping | shipment, shipment line | Shipped quantity cannot exceed made quantity. |
+| Operators | labor entry, downtime event, scrap entry, help call | Labor entries close at shift end. |
+| Quoting | rate card (dated), quote, quote revision, quote line, quote line tool, quote cost snapshot, fixture, quote line fixture | A sent revision is frozen. Rates are versioned by date. |
+| Purchasing | vendor, purchase request, purchase order, purchase order line, receipt | Receipts add stock and post to the ledger. |
+| Accounting | account, account role map, journal entry, journal line, accounting period, invoice, invoice line, payment, bill, expense, tax code, tax jurisdiction, customer tax exemption, adjusting entry (accrual, prepaid) | Entries balance and are never edited. Locked periods refuse posts. |
+| Licensing (shop) | license record, public key, last-seen date | Public keys only in the shop app. |
+| License manager | customer, license, price setting, audit log | Private key stored encrypted, never in the shop app. |
+
+---
+
+## 6. Architecture
 
 ```
-Browser (shop PCs, tablets, TV)
+Browser (office PCs, operator tablets, wall screen)
         |
    FastAPI app (cnc-shop/app)
-     routers: machines, jobs, tools, material, shipping, reports, auth,
-              quotes, operator, capacity, kpi, finance
-     services: scheduler (finish time), inventory, shipping,
-               quote calculator, capacity, kpi, job costing
+     routers:   machines, jobs, queue, board, tools, material, shipping,
+                quotes, operator, capacity, kpi, accounting, purchasing,
+                settings, license
+     services:  shifts and finish time, load model, inventory, quote calculator,
+                capacity, kpi, job costing, ledger and postings, tax engine,
+                license check
         |
-   SQLite DB + uploads folder (cnc-shop/data)
+   SQLite (one file per company) + uploads folder + daily backup
 ```
 
-- Service layer holds all rules, so it is easy to test without a browser.
-- The scheduler service is pure functions: input jobs and shift calendar, output start and finish times.
-- Daily backup of the DB file and uploads folder.
+- Services are plain functions, tested without a browser. Routers stay thin.
+- The finish-time walker, quote calculator, load model, tax engine and ledger are pure functions with fixed test cases from this plan's worked examples.
+- The license manager is a separate small app with its own database, sharing only the license format library from L1.
 
-## 8. Screens
+---
 
-1. Machine board (home).
-2. Job list with filters, and job create/edit form.
-3. Schedule view: per-machine queue, drag to reorder.
-4. Job traveler (print view).
-5. Tools: list, detail, checkout, job tool list.
-6. Material: list, lots, receive/issue.
-7. Shipping: ready to ship, shipments, packing list.
-8. Reports.
-9. Settings: machines, shifts, users, rates.
+## 7. Tasks with a "done when" for each
 
-Phase 2 screens:
+Run command for a task: `python -m pytest cnc-shop/tests/<file> -q` (license manager: `license-manager/tests/<file>`). After each task: full suite and `python tools/nocomments.py check`.
 
-10. Operator: login, my machine, job log in/out, status report, setup instructions, blueprint viewer, call for help.
-11. Office: quote list, quote editor, quote print view, customers, purchase requests.
-12. Office: capacity planning, what-if.
-13. Office: KPI dashboard.
-14. Office: financial (job cost, margin, revenue, pipeline, WIP).
+### M1 Shop floor
 
-## 9. Phased tasks
+| ID | Task | Done when | Test file |
+|---|---|---|---|
+| T1 | Skeleton: FastAPI app, SQLite setup, health route, test config, folder layout | Health route returns OK, test DB is created and removed per test | test_health.py |
+| T2 | Data model and migrations for M1 entities | Fresh DB builds from migrations, a second run changes nothing, foreign keys enforced | test_models.py |
+| T3 | Machines: demo seed (4 lathes, 5 vertical mills), list, update status | Seed creates 9, status change is logged, retired machine hidden from board | test_machines.py |
+| T4 | Shift calendar and finish-time walker | Worked example in 4.3 gives Wednesday 10:00 and 11:30; weekend, holiday, pause cases pass | test_scheduler.py |
+| T5 | Jobs: create, edit, validate, status machine | Every row of the 4.4 table has an allowed and a refused test | test_jobs.py |
+| T6 | Documents: upload, revisions, superseded flag | Revision B hides A from operators, file hash stored, nothing overwritten | test_documents.py |
+| T7 | Queue: assign, reorder, chained start times with change-over | Moving a job updates both queues and finish times | test_queue.py |
+| T8 | Job run events: start, pause, resume, count, finish, recompute | Finish moves with each event, open pause pushes finish out | test_job_events.py |
+| T9 | Machine board page and JSON feed, late flag, 10-second refresh | Feed equals card values for a seeded shop, Late flag shows hours late | test_board.py |
+| T10 | Job form and job list pages | Create and edit through the form, validation messages show | test_job_pages.py |
+| T11 | Schedule page with drag reorder | Drag posts the same move action as T7, preview shows lateness change | test_schedule_page.py |
+| T12 | Tool control | Life accumulates per job, 80% and 100% thresholds fire once, retired tool blocks readiness | test_tools.py |
+| T13 | Material control | Reserved stock cannot be taken, return restores lot, issue cost matches rule | test_material.py |
+| T14 | Job readiness check | Each of the six checks fails and passes independently and is listed by name | test_readiness.py |
+| T15 | Shipping | Partial shipments work, over-ship refused, job becomes Shipped at full quantity, packing list prints | test_shipping.py |
+| T16 | Users, roles, login, audit log | Lockout after 5 tries, operator cannot open cost screens, audit rows written | test_auth.py |
+| T17 | Job traveler print view | Prints drawing revision, setup text, tools, material, fixture on one page | test_traveler.py |
+| T18 | Reports: due this week, late jobs, utilization by day, low stock, shipments by date | Each report matches hand counts on seeded data | test_reports.py |
+| T19 | Backup script, restore, run guide | Backup then restore into a clean folder gives identical data | test_backup.py |
+| T20 | End-to-end: create job, queue, run, ship | Whole path passes on the seeded shop | all tests |
 
-Each task: failing test first, then code. The test command runs from the repo root.
+### M2 Quote and operators
 
-| ID | Task | Test command |
+| ID | Task | Done when | Test file |
+|---|---|---|---|
+| T21 | Customers and rate cards (dated, no defaults) | Rates saved with effective date, the right card is used by date | test_rates.py |
+| T22 | Quote calculator service | The 4.13 example matches to the cent for every line | test_quote_calc.py |
+| T23 | Quote records: lines, quantity breaks, revisions, status, lost reason | Sent revision is frozen, edit creates the next revision | test_quotes.py |
+| T24 | Material and tool cost lookup from stock and tool masters | Costs update from the latest lot and tool price | test_quote_costs.py |
+| T25 | Quote print view | Shows price per break, lead time, validity, terms; shows no cost lines | test_quote_print.py |
+| T26 | Won quote to job and purchase requests | All fields copied, requests created only for the shortfall | test_quote_convert.py |
+| T27 | Operator login and My machine | Shows current and next jobs, loads left and next visit time | test_operator_home.py |
+| T28 | Job log in/out with labor entries | Clock books to person, job, machine; auto-close at shift end flags review | test_labor.py |
+| T29 | Status report: parts, scrap, downtime reason, pause, help call | Each report updates the board and the KPI inputs | test_operator_status.py |
+| T30 | Setup instruction screen and blueprint viewer with revision guard | Latest revision only, revision-changed prompt appears | test_operator_docs.py |
+| T31 | Capacity planning service and screen | The 4.15 example gives 83% machines, 130% people, names people | test_capacity.py |
+| T32 | KPI service and dashboard (8 KPIs) | Each KPI matches a hand-calculated case | test_kpi.py |
+| T33 | Job costing, margin, revenue, WIP, quoted vs actual, CSV export | Actual vs quote variance correct on a seeded job | test_finance.py |
+| T34 | Role rules for cost and price; end-to-end quote to ship | Operator sees no money anywhere, full path passes | all tests |
+
+### M3 Money
+
+| ID | Task | Done when | Test file |
+|---|---|---|---|
+| T35 | Fixture library | Create, link to part and customer, reuse on a second job | test_fixtures.py |
+| T36 | Quote fixture option, three pricing modes, margin floor, sensitivity line | Charge, Spread, Absorb give the stated totals; the 8% to 3.9% example appears | test_quote_fixture.py |
+| T37 | Labor capacity from computed attended time | People load uses attended minutes, tighter limit named | test_labor_capacity.py |
+| T38 | Chart of accounts, account roles, ledger, balance rule, reversal, period lock | Unbalanced entry refused, reversal nets to zero, locked period refuses | test_ledger.py |
+| T39 | Vendors, purchase requests, purchase orders, receiving | Two-part receipt updates stock and remaining quantity | test_purchase_orders.py |
+| T40 | Vendor bills, payables, payments out, aging | Bill from receipt clears Received-not-billed; aging buckets correct | test_payables.py |
+| T41 | Tax codes (empty start), invoices from shipments, fixture line, print view | Invoice totals right, gapless numbers, void keeps the number | test_invoices.py |
+| T42 | Receivables: payments in, partial payments, aging | Partial payment leaves the right balance, aging correct | test_receivables.py |
+| T43 | Automatic postings (all rows of the 4.17 table) | Each event produces the stated balanced entry | test_postings.py |
+| T44 | Expenses (one-off entries with receipt file) | Expense posts to the chosen account and payables or bank | test_expenses.py |
+| T45 | Financial statements and tax report | Trial balance sums to zero, P&L and balance sheet tie to ledger | test_statements.py |
+| T46 | Accounting roles and CSV export | Only Admin and Accounting open the ledger; export matches ledger totals | test_accounting_access.py |
+| T47 | End-to-end: quote with fixture, win, PO, receive, run, ship, invoice, pay, statements | Full path passes and the ledger balances | all tests |
+
+### M4 Sellable
+
+| ID | Task | Done when | Test file |
+|---|---|---|---|
+| T48 | Machine configuration: any count, types, limits, rates, status list | Board adapts to 3, 9 and 30 machines | test_machine_config.py |
+| T49 | People configuration: roles, certifications, shifts, permissions | Uncertified assignment warns, permission edits take effect | test_people_config.py |
+| T50 | Cavity and load model | Each limit binds in some test, 4-hour cap holds, 4.11 example matches | test_load_model.py |
+| T51 | Quote labor from attended minutes and the 1, 2, 4 cavity comparison | Unit price falls with cavities as the formulas say | test_quote_cavities.py |
+| T52 | Attendance warnings: return time, two machines at once, nobody certified | Overlap case warns, no-overlap case does not | test_attendance_schedule.py |
+| T53 | Sales tax engine: many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding, CSV import | The 4.17 example gives $71.00 of tax; expired exemption stops applying | test_tax_engine.py |
+| T54 | Accrual month-end entries: accrued expenses with auto-reversal, prepaid with monthly release | Reversal on day 1, prepaid fully released after its term | test_accrual.py |
+| T55 | Company settings and setup wizard | Wizard completes with steps skipped and resumed | test_company_settings.py |
+| T56 | Per-company database and uploads, per-company backup, restore, data export | Two folders stay separate, restore matches export | test_multi_company.py |
+| T57 | CSV import with dry run, demo data and wipe | Bad rows reported before any save, wipe removes only demo rows | test_import_demo.py |
+| T58 | License check by machine count, trial, grace, read-only, clock safety | All four states reached by moving the date, limit blocks adding a machine | test_license.py |
+| T59 | Two-company test: 3 machines and 2 people vs 20 machines and 30 people | Different units, tax, currency; no data crosses | all tests |
+
+### M5 License manager
+
+| ID | Task | Done when | Test file |
+|---|---|---|---|
+| L1 | License format and signing library, shared with T58 | Signed key verifies; edited key, wrong key ID, bad version all fail | test_license_format.py |
+| L2 | App skeleton: database, owner login, private key stored encrypted | Wrong passphrase cannot sign, right one can | test_skeleton.py |
+| L3 | Customers | Create, edit, list, search | test_customers.py |
+| L4 | Pricing settings and calculator | The five 4.19 cases match | test_pricing.py |
+| L5 | Issue license: trial, monthly, annual, as text and file | Key accepted by the shop-app check, end date and price correct | test_issue.py |
+| L6 | Renewals list and renewal key, audit log, end-to-end with the shop app | Renewal key restores a read-only shop app | test_renewals.py |
+
+---
+
+## 8. Later (v2 backlog, not scheduled)
+
+Bank reconciliation, depreciation, recurring expenses, credit notes, weighted what-if for open quotes, TV mode and card grouping on the board, setup-step check-off, quote turnaround and labor-by-person KPIs, orders and payments tracking in the license manager, support log, recurring-revenue reports, key rotation screens and revoke list, payroll, barcode and QR scanning, maintenance schedule, late alerts, bank feed import, automatic machine data (MTConnect, FOCAS), hosted multi-company version, more languages, customer portal, DXF and STEP preview.
+
+---
+
+## 9. Top risks
+
+| Risk | Why it matters | Guard |
 |---|---|---|
-| T1 | Project skeleton: FastAPI app, SQLite setup, health route, test config | `python -m pytest cnc-shop/tests/test_health.py -q` |
-| T2 | Data model and migrations for all core tables | `python -m pytest cnc-shop/tests/test_models.py -q` |
-| T3 | Machines: demo seed of machines, list and update status (full machine configuration is T48), list and update status | `python -m pytest cnc-shop/tests/test_machines.py -q` |
-| T4 | Shift calendar and finish-time calculator | `python -m pytest cnc-shop/tests/test_scheduler.py -q` |
-| T5 | Jobs: create, edit, validate required fields, status transitions | `python -m pytest cnc-shop/tests/test_jobs.py -q` |
-| T6 | Documents: upload drawing, blueprint, setup sheet, revision and superseded flag | `python -m pytest cnc-shop/tests/test_documents.py -q` |
-| T7 | Queue: assign job to machine, reorder, next-jobs start times with change-over | `python -m pytest cnc-shop/tests/test_queue.py -q` |
-| T8 | Job run events: start, pause, resume, count parts, finish; recompute finish time | `python -m pytest cnc-shop/tests/test_job_events.py -q` |
-| T9 | Machine board page and JSON feed, late flag, auto-refresh, TV mode | `python -m pytest cnc-shop/tests/test_board.py -q` |
-| T10 | Job form page and job list page | `python -m pytest cnc-shop/tests/test_job_pages.py -q` |
-| T11 | Schedule page with drag reorder | `python -m pytest cnc-shop/tests/test_schedule_page.py -q` |
-| T12 | Tool control: master list, job tool list, checkout/return, life, low stock | `python -m pytest cnc-shop/tests/test_tools.py -q` |
-| T13 | Material control: lots, receive, issue, return, allocation, shortage warning | `python -m pytest cnc-shop/tests/test_material.py -q` |
-| T14 | Job readiness check (drawing, setup, material, tools) | `python -m pytest cnc-shop/tests/test_readiness.py -q` |
-| T15 | Shipping: shipments, partial shipping, packing list print view | `python -m pytest cnc-shop/tests/test_shipping.py -q` |
-| T16 | Users, roles, login, audit log | `python -m pytest cnc-shop/tests/test_auth.py -q` |
-| T17 | Job traveler print view | `python -m pytest cnc-shop/tests/test_traveler.py -q` |
-| T18 | Basic reports | `python -m pytest cnc-shop/tests/test_reports.py -q` |
-| T19 | Backup script and run instructions | `python -m pytest cnc-shop/tests/test_backup.py -q` |
-| T20 | End-to-end test: create job, queue, run, ship | `python -m pytest cnc-shop/tests -q` |
+| Wrong quotes from bad cycle times or rates | Margins are thin, a few percent decides profit | Sensitivity line on every quote, quoted vs actual report, rates dated |
+| Operators skip start and finish | Finish times and costs drift | Big buttons, tablet at each machine, auto-close of labor at shift end, flagged for review |
+| Accounting setup errors | Wrong books are worse than none | Accountant reviews accounts and tax first, balanced entries only, period lock, one month side by side |
+| Too much built before use | Plan has many tasks | Milestone gates in section 2 |
+| Support cost beats $10 a machine | Small shops cost time | $50 minimum, written guide, wizard, demo data, track support hours for the first 10 customers and revisit the price |
+| License key or private signing key lost or stolen | Cannot issue or protect keys | Encrypted private key with off-site backup, short license terms, key ID for rotation |
 
-After each task: run the full suite `python -m pytest cnc-shop/tests -q` and `python tools/nocomments.py check`.
+---
 
-### Phase 2 tasks: quoting, operator screens, office screens
+## 10. Open questions (unanswered only)
 
-Start after T20 passes. Same rule: failing test first.
-
-| ID | Task | Test command |
-|---|---|---|
-| T21 | Customers and rate settings (labor, setup, machine, overhead, margin, scrap), no default values | `python -m pytest cnc-shop/tests/test_rates.py -q` |
-| T22 | Quote calculator service: pure cost functions and quantity breaks | `python -m pytest cnc-shop/tests/test_quote_calc.py -q` |
-| T23 | Quote records: create, edit, lines, versions, status, lost reason | `python -m pytest cnc-shop/tests/test_quotes.py -q` |
-| T24 | Quote pulls material cost and tool cost per part from stock and tool masters | `python -m pytest cnc-shop/tests/test_quote_costs.py -q` |
-| T25 | Quote print view for the customer | `python -m pytest cnc-shop/tests/test_quote_print.py -q` |
-| T26 | Convert won quote to job and create purchase requests for material and tools | `python -m pytest cnc-shop/tests/test_quote_convert.py -q` |
-| T27 | Operator login (PIN) and My machine screen | `python -m pytest cnc-shop/tests/test_operator_home.py -q` |
-| T28 | Operator job log in / log out with labor time entries | `python -m pytest cnc-shop/tests/test_labor.py -q` |
-| T29 | Operator status report: parts, scrap, downtime reason, pause, help call | `python -m pytest cnc-shop/tests/test_operator_status.py -q` |
-| T30 | Operator setup instruction screen with step check-off, and blueprint viewer with revision guard | `python -m pytest cnc-shop/tests/test_operator_docs.py -q` |
-| T31 | Capacity planning service and screen: weekly load, what-if, promise date | `python -m pytest cnc-shop/tests/test_capacity.py -q` |
-| T32 | KPI service and dashboard | `python -m pytest cnc-shop/tests/test_kpi.py -q` |
-| T33 | Financial: job cost vs quote, margin, revenue, pipeline, WIP, CSV export | `python -m pytest cnc-shop/tests/test_finance.py -q` |
-| T34 | Role permissions for cost and price, plus end-to-end test quote to ship | `python -m pytest cnc-shop/tests -q` |
-
-### Phase 3 tasks: fixtures, purchasing, accounting
-
-Start after T34 passes. Same rule: failing test first.
-
-| ID | Task | Test command |
-|---|---|---|
-| T35 | Fixture library: create, link to part and customer, reuse | `python -m pytest cnc-shop/tests/test_fixtures.py -q` |
-| T36 | Quote fixture option (none by default), three pricing modes, margin floor warning and sensitivity | `python -m pytest cnc-shop/tests/test_quote_fixture.py -q` |
-| T37 | Labor capacity: people hours vs machine hours from computed attended time, tighter-limit display | `python -m pytest cnc-shop/tests/test_labor_capacity.py -q` |
-| T38 | Chart of accounts, general ledger, balanced-entry rule, reversing entries, period lock | `python -m pytest cnc-shop/tests/test_ledger.py -q` |
-| T39 | Vendors, purchase orders, receiving into stock | `python -m pytest cnc-shop/tests/test_purchase_orders.py -q` |
-| T40 | Vendor bills, accounts payable, payments made, AP aging | `python -m pytest cnc-shop/tests/test_payables.py -q` |
-| T41 | Tax codes, customer invoices from shipments, one-time fixture line, print view | `python -m pytest cnc-shop/tests/test_invoices.py -q` |
-| T42 | Accounts receivable: payments received, partial payments, credit notes, AR aging | `python -m pytest cnc-shop/tests/test_receivables.py -q` |
-| T43 | Automatic postings from stock, labor, shipping, invoices and payments | `python -m pytest cnc-shop/tests/test_postings.py -q` |
-| T44 | Expenses, recurring entries, bank accounts and reconciliation | `python -m pytest cnc-shop/tests/test_expenses_bank.py -q` |
-| T45 | Financial statements: P&L, balance sheet, trial balance, cash, margin by job, tax report | `python -m pytest cnc-shop/tests/test_statements.py -q` |
-| T46 | Accounting roles and CSV export | `python -m pytest cnc-shop/tests/test_accounting_access.py -q` |
-| T47 | End-to-end test: quote with fixture, win, PO, receive, run, ship, invoice, pay, statements | `python -m pytest cnc-shop/tests -q` |
-
-### Phase 4 tasks: configurable product for other shops
-
-Start after T47 passes. Do T50 early if quoting is built first, since quotes and capacity use it.
-
-| ID | Task | Test command |
-|---|---|---|
-| T48 | Machine configuration: add, edit, retire any number, types, limits, rates, status list; board adapts to the count | `python -m pytest cnc-shop/tests/test_machine_config.py -q` |
-| T49 | People configuration: roles, skills and machine certifications, shifts, time off, editable permissions | `python -m pytest cnc-shop/tests/test_people_config.py -q` |
-| T50 | Cavity and load model: loads, unattended minutes, attended share, limits | `python -m pytest cnc-shop/tests/test_load_model.py -q` |
-| T51 | Quote labor from attended minutes and cost per part at several cavity counts; fixture cavity count | `python -m pytest cnc-shop/tests/test_quote_cavities.py -q` |
-| T52 | Schedule warnings: when a person must return, two machines needing a person together, nobody certified | `python -m pytest cnc-shop/tests/test_attendance_schedule.py -q` |
-| T53 | Sales tax engine: per-company tax codes (start empty), many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding, CSV import of codes | `python -m pytest cnc-shop/tests/test_tax_engine.py -q` |
-| T54 | Accrual month-end entries: accrued expenses, prepaid, depreciation option, auto-reversal | `python -m pytest cnc-shop/tests/test_accrual.py -q` |
-| T55 | Company settings, units, currency, date format, setup wizard | `python -m pytest cnc-shop/tests/test_company_settings.py -q` |
-| T56 | One database and uploads folder per company, license key, per-company backup and restore, data export | `python -m pytest cnc-shop/tests/test_multi_company.py -q` |
-| T57 | CSV import for machines, customers, materials, tools, vendors; demo data and wipe | `python -m pytest cnc-shop/tests/test_import_demo.py -q` |
-| T58 | License by machine count: signed key checked offline, active-machine limit, end date, 30-day trial key, grace period, read-only mode after expiry, block adding past the limit, retired machines do not count, data kept readable and exportable | `python -m pytest cnc-shop/tests/test_license.py -q` |
-| T59 | Two-company test: a 3-machine 2-person shop and a 20-machine 30-person shop, different tax and units, no data mixing | `python -m pytest cnc-shop/tests -q` |
-
-### Phase 5 tasks: license manager app
-
-Separate folder `license-manager/`. Start after T58, or earlier, since T58 needs the key format from L1.
-
-| ID | Task | Test command |
-|---|---|---|
-| L1 | License format and signing library: sign, verify, key ID, version, end date, machine limit; shared with T58 | `python -m pytest license-manager/tests/test_license_format.py -q` |
-| L2 | App skeleton: database, owner login, private key stored encrypted with a passphrase | `python -m pytest license-manager/tests/test_skeleton.py -q` |
-| L3 | Customers and contacts | `python -m pytest license-manager/tests/test_customers.py -q` |
-| L4 | Plans and pricing settings with price calculator (per machine, monthly minimum, annual factor, setup fee) | `python -m pytest license-manager/tests/test_pricing.py -q` |
-| L5 | Issue license: trial, monthly, annual; key as text and file | `python -m pytest license-manager/tests/test_issue.py -q` |
-| L6 | Renewals list, renew, change machine count | `python -m pytest license-manager/tests/test_renewals.py -q` |
-| L7 | Trials list, expiry alerts, convert to paid | `python -m pytest license-manager/tests/test_trials.py -q` |
-| L8 | Orders and payments, setup fee, CSV export | `python -m pytest license-manager/tests/test_orders.py -q` |
-| L9 | Support log and support hours per customer | `python -m pytest license-manager/tests/test_support_log.py -q` |
-| L10 | Reports: MRR, ARR, active machines, trial conversion, renewals due | `python -m pytest license-manager/tests/test_reports.py -q` |
-| L11 | Key rotation, several public keys, optional revoke list | `python -m pytest license-manager/tests/test_key_rotation.py -q` |
-| L12 | Audit log, backup and restore, end-to-end test: issue trial key, shop app accepts it, expiry makes it read-only, renewal key restores it | `python -m pytest license-manager/tests license-manager/tests/test_e2e_shop_app.py -q` |
-
-v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, payroll, bank feed import, automatic machine data, hosted multi-company version, more languages.
-
-## 10. Risks
-
-| Risk | Mitigation |
-|---|---|
-| Operators forget to press start or finish, so finish estimates drift | Big buttons, tablet at each machine, v2 machine data link |
-| Cycle time estimates are wrong | Show planned vs actual per job and learn from history (v2) |
-| Old drawing revision used on the floor | Superseded flag, only latest shown at the machine |
-| Data loss on a single PC | Daily backup task (T19) |
-| Scope creep from the full ERP feature list | MVP list in section 4 is the gate; extras go to v2 |
-| Accounting mistakes (wrong accounts, tax, year-end) | Starter accounts and tax settings are reviewed by your accountant first. Balanced entries only, locked periods, reversing entries instead of deletes. Run the app books next to a spreadsheet for one month. |
-| Low margins hide small errors | Margin floor warning, quoted vs actual per job, review of the 10 worst jobs each month |
-| People cannot cover all machines | People-hours capacity view and computed attended time from cavities (5.11, 5.15) |
-| One shop's numbers leak into another company's install | Per-company database, no shop values in code, T58 tests two companies |
-| Tax rules differ by country and change | Tax engine is all settings with effective dates (5.13); each buyer's accountant reviews setup (A21) |
-| $10 per machine may not cover support for small shops | Minimum monthly fee, annual billing, written install guide, wizard and demo data to cut support time. Track support hours per customer for the first 10 customers. |
-| License key bypassed or lost | Signed key checked offline, easy re-issue by you, no data ever locked or deleted |
-| Private signing key stolen or lost | Encrypted with a passphrase, off-site backup, key ID and rotation (L11). Never shipped inside the shop app. |
-| Support load when selling to other shops | Setup wizard, CSV import, demo data, written install and backup guide |
-| Cavity and unattended assumptions are wrong for a job | Limits shown on the quote, logged actuals feed the next quote |
-| Fixture cost forgotten on repeat jobs | Fixture library shows who paid and last use; quote asks again when a fixture is reused |
-| No backups of financial data | Daily backup (T19) includes the ledger; keep one copy off the PC |
-| Old machine controls cannot supply data | Keep manual entry as the base path |
-| Wrong quotes from bad rates or cycle times | Quoted vs actual report (T33), rates versioned by date, no built-in defaults |
-| Operators see prices or margin | Role rule in T34, tested |
-| Labor clock left running at shift end | Auto logout and auto close of open labor entries at shift end, flagged for review |
-| Tablet use with dirty hands | Large buttons, PIN login, few taps |
-| Labor data used to rank people | KPI screen shows labor by operator for scheduling only, visible to Admin |
-
-## 11. Open questions (defaults used until answered)
-
-1. Preferred stack? Default: A1.
-2. Machine makes, models and controls (Fanuc, Haas, Mazak)? Needed only for the later machine-data phase.
-3. Shift hours? Default: A7.
-4. Do you use CAM or ERP software now that this app should import from or export to?
-5. Which customer documents or certificates must be on the shipment? Left as `[supplied by you]`.
-6. Your labor, setup and machine rates, overhead and margin? Left as placeholders (A9). Answered so far: overhead and margin are low (A14).
-7. Fixtures: answered. Optional per line, one-time (A15).
-8. Accounting: answered. Built in, accrual basis (A11, A16, 5.13). Still needed: sales tax rules for your state, fiscal year start, who is your accountant.
-9. Tablet or PC at each machine? Default: tablet browser.
-10. How many of the 5 people run machines, and how many do office, shipping and inspection?
-11. Per machine: bar feeder, pallet changer or robot, and the longest safe unattended time? (Entered as machine settings. Cavities per job set the rest, 5.15.)
-13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Defaults picked: $50 monthly minimum, annual = 10 months for 12, 14 grace days, trial up to 20 machines, renewal by a key you issue or auto-renew when online. Setup fee: $250 optional, one time (A22). Still needed: your confirmation of all price defaults.
-14. Unattended limit: answered, 4 hours (A23). Still needed: which machines have a bar feeder, pallet changer or robot, since staged loads set the real unattended time.
-12. Do you pay by payroll service? (Payroll is out of scope, A17.)
+1. Your real shift hours (default Mon to Fri 06:00 to 16:00).
+2. Your real labor, setup and machine rates, overhead and the minimum margin warning level.
+3. Sales tax rules and fiscal year start for your state, and the name of your accountant.
+4. For each of your 9 machines: bar feeder, pallet changer or robot, and how many loads can be staged.
+5. How many of the 5 people run machines, and who does setup, inspection, shipping and office work.
+6. Confirm the pricing defaults in section 1 (monthly minimum, annual plan, grace days, trial limit, setup fee).
+7. Do you want to start building M1 now?
