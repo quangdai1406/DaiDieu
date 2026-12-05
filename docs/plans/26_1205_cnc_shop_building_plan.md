@@ -1,8 +1,8 @@
 # CNC Shop Management App - Building Plan (Language Assigned)
 
-Summary: 58 tasks. Python: 58. Rust: 0. Python + Rust module: 0.
+Summary: 59 tasks. Python: 59. Rust: 0. Python + Rust module: 0.
 
-Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting. T48 to T58 make the app configurable for other shops.
+Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens. T35 to T47 add fixtures, purchasing and built-in accounting. T48 to T59 make the app configurable for other shops, with a license by machine count.
 
 Defaults used: margin 5 points. Team skill, target hardware: unknown. Scorecard unchanged from the skill. Weights come from the task text only.
 
@@ -407,7 +407,14 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 - Scores: Python 75, Rust 63
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 
-## T58 - Two-company test
+## T58 - License by machine count
+
+- Language: Python
+- Why: Signature check and a counter. Mature Python crypto libraries exist.
+- Scores: Python 79, Rust 68
+- Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
+
+## T59 - Two-company test
 
 - Language: Python
 - Why: Same test tools as the rest of the app.

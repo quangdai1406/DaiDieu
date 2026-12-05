@@ -57,7 +57,8 @@
 - [ ] T55 Company settings and setup wizard | todo | 2026-12-05
 - [ ] T56 Per-company database, license and backup | todo | 2026-12-05
 - [ ] T57 CSV import and demo data | todo | 2026-12-05
-- [ ] T58 Two-company test | todo | 2026-12-05
+- [ ] T58 License by machine count | todo | 2026-12-05
+- [ ] T59 Two-company test | todo | 2026-12-05
 
 ## Notes
 
@@ -67,3 +68,4 @@
 - 2026-12-05: Added quoting, operator screens and office screens (T21-T34) at the user's request. Rates are placeholders (A9). Financial means job costing, not accounting (A11). Plan only, no code built.
 - 2026-12-05: User has 5 people and 9 machines (not 8). Overhead and margin are low. Added optional one-time fixtures, labor capacity, purchase orders and built-in accounting (T35-T47). Assumptions A13-A17. Accounting needs an accountant's review of accounts and tax settings before use. Payroll out of scope. Plan only, no code built.
 - 2026-12-05: Accrual basis confirmed. App will be sold to other shops: machines, people, tax, units and company are all settings (A18-A21, T48-T58). Unattended time is computed from cavities and loads (5.15). Per-company install first, hosted later. Plan only, no code built.
+- 2026-12-05: Each shop runs its own install, priced by machine count (signed offline license, T58). Tax is per-company and starts empty. Longest safe unattended time is 4 hours for the user's machines (A23). Price tiers unknown. Plan only, no code built.

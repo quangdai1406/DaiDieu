@@ -28,9 +28,11 @@ One web app that runs a CNC shop with 9 machines and 5 people. The owner, schedu
 | A15 | Fixtures are optional per quote line. Most jobs have none. A fixture is a one-time cost, charged to the customer or absorbed, and reusable on repeat jobs. |
 | A16 | Accounting basis: accrual (answered). Chart of accounts, sales tax and fiscal year start are settings you or your accountant enter. No tax rates or account numbers are built in. A CPA should review the setup before you rely on the books. |
 | A17 | Payroll is out of scope. Logged labor hours export to CSV for whoever runs payroll. |
-| A18 | The app will be sold to other machine shops. Each company has its own settings and its own database file, so data never mixes. One code base, one install per company at first. A hosted version for many companies is a later step. |
+| A18 | The app will be sold to other machine shops. Each shop runs its own install on its own computer (answered). Each company has its own settings and database file, so data never mixes. One code base. A hosted version is a later step. |
 | A19 | Nothing shop-specific is hard coded: machine count, machine types, people, roles, shifts, units (inch or metric), currency, date format, tax rules, accounts. Defaults come from a setup wizard and demo data. |
 | A20 | Unattended time is not a fixed setting. It is computed per job from cavities per load, loads that can be staged, and cycle time (5.15). |
+| A22 | Price is by machine count (answered). A signed license key sets how many active machines a shop may have. Price tiers are `[your price list]`. No prices are built in or invented here. |
+| A23 | Your shop: the longest safe unattended time is 4 hours (240 minutes), set as the default limit on each of your machines. Other shops set their own per machine. |
 | A21 | Selling software means license terms, support and tax or accounting rules per country. Those are outside this plan and need your own legal and accounting advice. |
 | A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
 
@@ -333,6 +335,7 @@ Sales tax engine (all values are settings, none built in, so it fits any state, 
 - Tax-inclusive or tax-exclusive pricing, and the rounding rule (per line or per invoice).
 - Tax payable account per code, and a tax report by code and period.
 - Rate changes take effect by date, with no code change.
+- Every shop sets up its own tax in its own install: tax codes start empty, the wizard asks for them, and a CSV import is offered. Nothing is shared between shops, and nothing is built in.
 
 Automatic postings (the rules are settings, with no built-in account numbers):
 
@@ -389,7 +392,9 @@ People configuration (any number of people):
 Multi-company:
 
 - One database file and one uploads folder per company. No shared data.
-- A license key per company that sets the company name and optional limits `[machine count or user count, if you sell by size]`.
+- A license key per company, checked offline on the shop's own computer, that sets the company name and the number of active machines allowed (price by machine count, A22).
+- Adding a machine past the licensed count is blocked with a clear message and a link to upgrade. Retired machines do not count. Existing data stays readable and the app never deletes data when a license ends.
+- Upgrade means entering a new key. No internet needed to run.
 - Backup and restore per company.
 - Admin can export all company data.
 - The app never contains one company's rates, tax rules, accounts or customers in its code.
@@ -406,7 +411,7 @@ Per job (or quote line) inputs:
 | Cycle time per load | Minutes for one load, so cycle time per part is this divided by cavities |
 | Load/unload time | Minutes a person must be at the machine per load |
 | Loads staged | How many loads can run before a person must come: pallets, bar feeder length, parts per bar, tombstone sides, robot or part catcher |
-| Limits | Tool life, chip bin or coolant limit, inspection interval `[from machine and job]` |
+| Limits | Tool life, chip bin or coolant limit, inspection interval `[from machine and job]`. Machine maximum unattended time: 240 minutes on your machines (A23). |
 
 ```
 parts_per_cycle      = cavities
@@ -605,12 +610,13 @@ Start after T47 passes. Do T50 early if quoting is built first, since quotes and
 | T50 | Cavity and load model: loads, unattended minutes, attended share, limits | `python -m pytest cnc-shop/tests/test_load_model.py -q` |
 | T51 | Quote labor from attended minutes and cost per part at several cavity counts; fixture cavity count | `python -m pytest cnc-shop/tests/test_quote_cavities.py -q` |
 | T52 | Schedule warnings: when a person must return, two machines needing a person together, nobody certified | `python -m pytest cnc-shop/tests/test_attendance_schedule.py -q` |
-| T53 | Sales tax engine: many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding | `python -m pytest cnc-shop/tests/test_tax_engine.py -q` |
+| T53 | Sales tax engine: per-company tax codes (start empty), many taxes, compound, inclusive, effective dates, jurisdiction rule, exemptions, rounding, CSV import of codes | `python -m pytest cnc-shop/tests/test_tax_engine.py -q` |
 | T54 | Accrual month-end entries: accrued expenses, prepaid, depreciation option, auto-reversal | `python -m pytest cnc-shop/tests/test_accrual.py -q` |
 | T55 | Company settings, units, currency, date format, setup wizard | `python -m pytest cnc-shop/tests/test_company_settings.py -q` |
 | T56 | One database and uploads folder per company, license key, per-company backup and restore, data export | `python -m pytest cnc-shop/tests/test_multi_company.py -q` |
 | T57 | CSV import for machines, customers, materials, tools, vendors; demo data and wipe | `python -m pytest cnc-shop/tests/test_import_demo.py -q` |
-| T58 | Two-company test: a 3-machine 2-person shop and a 20-machine 30-person shop, different tax and units, no data mixing | `python -m pytest cnc-shop/tests -q` |
+| T58 | License by machine count: signed key checked offline, active-machine limit, block adding past the limit, retired machines do not count, data kept readable after expiry | `python -m pytest cnc-shop/tests/test_license.py -q` |
+| T59 | Two-company test: a 3-machine 2-person shop and a 20-machine 30-person shop, different tax and units, no data mixing | `python -m pytest cnc-shop/tests -q` |
 
 v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, payroll, bank feed import, automatic machine data, hosted multi-company version, more languages.
 
@@ -628,6 +634,7 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 | People cannot cover all machines | People-hours capacity view and computed attended time from cavities (5.11, 5.15) |
 | One shop's numbers leak into another company's install | Per-company database, no shop values in code, T58 tests two companies |
 | Tax rules differ by country and change | Tax engine is all settings with effective dates (5.13); each buyer's accountant reviews setup (A21) |
+| License key bypassed or lost | Signed key checked offline, easy re-issue by you, no data ever locked or deleted |
 | Support load when selling to other shops | Setup wizard, CSV import, demo data, written install and backup guide |
 | Cavity and unattended assumptions are wrong for a job | Limits shown on the quote, logged actuals feed the next quote |
 | Fixture cost forgotten on repeat jobs | Fixture library shows who paid and last use; quote asks again when a fixture is reused |
@@ -652,5 +659,6 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 9. Tablet or PC at each machine? Default: tablet browser.
 10. How many of the 5 people run machines, and how many do office, shipping and inspection?
 11. Per machine: bar feeder, pallet changer or robot, and the longest safe unattended time? (Entered as machine settings. Cavities per job set the rest, 5.15.)
-13. Selling to other shops: one install per company on their own PC, or hosted by you? Default: own install (A18). Priced by machine count or user count?
+13. Selling: answered. Own install per shop, priced by machine count (A18, A22). Still needed: your price tiers, and whether a trial or demo period is wanted.
+14. Unattended limit: answered, 4 hours (A23). Still needed: which machines have a bar feeder, pallet changer or robot, since staged loads set the real unattended time.
 12. Do you pay by payroll service? (Payroll is out of scope, A17.)
