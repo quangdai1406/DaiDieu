@@ -20,6 +20,10 @@ One web app that runs a CNC shop with 8 machines. The owner, scheduler, machinis
 | A6 | Roles: Admin, Scheduler, Operator, Shipping. Simple login with a PIN or password. |
 | A7 | Shifts: one default calendar (for example Mon-Fri 06:00-16:00) kept in settings. Finish-time estimates use it. `[confirm shift hours]` |
 | A8 | No customer quality requirements are built in. Inspection and certificate fields are free-form until you give your customer's own documents. |
+| A9 | All rates are placeholders you enter in Settings: `[shop labor rate]`, `[setup labor rate]`, `[machine hourly rate per machine]`, `[overhead %]`, `[margin %]`, `[scrap allowance %]`. The app ships with no rate values. |
+| A10 | Operators log in at shop-floor tablets or PCs with a PIN (badge scan later). Office users log in with a password. |
+| A11 | "Financial" means job costing, margin, revenue and open-quote value. It is not an accounting system. Invoices and a general ledger stay in your accounting software, with a CSV export. |
+| A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
 
 ## 3. Research: what popular machine shop software offers
 
@@ -50,7 +54,7 @@ Not found in the searches: pricing (vendors list "contact us"), and detail on Sh
 9. Maintenance schedule per machine (hours-based and date-based).
 10. Scrap and rework counts per job.
 11. Audit log: who changed what and when.
-12. Quote and customer order capture (v2).
+12. Quote and customer order capture. Now in scope, see sections 5.8 to 5.11.
 
 ## 4. Scope and priorities
 
@@ -63,9 +67,15 @@ Not found in the searches: pricing (vendors list "contact us"), and detail on Sh
 - Raw stock control.
 - Shipping.
 
+### Phase 2 (added): quoting, shop-floor screens, office screens
+
+- Quoting for labor, raw material and tool cost (5.8), with purchase requests for won jobs.
+- Operator screens: log in to a job, report status, read setup instructions, read blueprints (5.9).
+- Office screens: quote jobs, capacity planning, KPI dashboard, financial (5.10 to 5.12).
+
 ### v2
 
-Downtime reasons and OEE, job costing, maintenance schedule, barcode scanning, alerts, quotes and customers.
+Maintenance schedule, barcode scanning, alerts, full purchase orders.
 
 ### Later
 
@@ -160,6 +170,104 @@ Rules: a job moves to Ready only when drawing, setup sheet, material and tools a
 - Material and tool low-stock list.
 - Shipments by date range.
 
+### 5.8 Quoting system
+
+Purpose: price a job from real labor, raw material and tool costs, and turn a won quote into a job.
+
+Quote inputs per line (one part, one or more quantity breaks, for example 10 / 50 / 200):
+
+| Input | Source |
+|---|---|
+| Part, revision, customer, drawing file | Quote form, uploaded drawing |
+| Quantity breaks | Quote form |
+| Cycle time per part, setup time, change-over time | Quote form, or copied from an earlier job of the same part |
+| Material, size, amount per part, scrap allowance | Material master (cost per unit from latest stock lot) |
+| Tools used, tool cost, tool life in parts | Tool master |
+| Outside services (heat treat, plating) and cost | Quote form |
+| Overhead % and margin % | Settings, overridable per quote |
+
+Cost build-up (all rates come from Settings, none built in):
+
+```
+labor_cost      = setup_min/60 * setup_rate + cycle_min*qty/60 * labor_rate
+machine_cost    = (setup_min + cycle_min*qty)/60 * machine_rate
+material_cost   = qty * material_per_part * (1 + scrap%) * unit_cost
+tool_cost       = qty * (tool_price / tool_life_parts)   summed over tools
+outside_cost    = sum of outside services
+direct_cost     = labor + machine + material + tool + outside
+price           = direct_cost * (1 + overhead%) * (1 + margin%)
+unit_price      = price / qty
+```
+
+Features:
+
+- Cost breakdown shown per line and per quantity break, so the office sees where money goes.
+- Quote versions (rev A, B, C) and status: Draft, Sent, Won, Lost, Expired. Reason code on Lost.
+- Printable quote for the customer: price per break, lead time, terms `[your terms text]`.
+- Lead time estimate from capacity planning (5.11): earliest finish given current load.
+- Copy from a past job or quote to start fast.
+- Won quote converts to a Draft job with all fields filled (cycle time, quantity, material, tools, drawing).
+- Purchase requests on win: raw material to buy (short vs stock), tools to buy (short vs stock or below life). Lists feed material and tool control. Full purchase orders are v2.
+- Quoted vs actual: after the job ships, show quoted cost against actual cost (5.12) so cycle times and rates can be corrected.
+
+### 5.9 Operator screens (shop floor)
+
+Built for a tablet at the machine: large buttons, high contrast, few taps, works with gloves.
+
+1. **Login:** PIN pad, shows name and assigned machine. Auto logout after idle time `[minutes]`.
+2. **My machine:** the current job and next jobs for the chosen machine, with expected finish.
+3. **Log in to job:** pick a job from the machine queue, press "Start setup" or "Start run". Time is booked to that operator, job and machine as labor time. Press "Log out of job" to stop the clock.
+4. **Report status:** one-tap buttons: Running, Paused, Down, Waiting for material, Waiting for tool, Inspection, Complete. Down and Paused ask for a reason from a short list. Enter parts completed and scrap count. Each report updates the machine board.
+5. **Setup instructions:** the setup sheet for the job: text, photos, program name, tool list with tool numbers, material, fixtures, change-over notes. Operator ticks setup steps off.
+6. **Blueprint viewer:** latest drawing revision full screen, pinch zoom and pan, page switch. Superseded revisions are blocked, with a banner showing the current revision.
+7. **Call for help:** flag to the scheduler or supervisor (material missing, tool broken).
+
+### 5.10 Office screens: quote and job desk
+
+- Quote list with filters (status, customer, age) and quote editor (5.8).
+- Win/loss list with reason codes.
+- Customer list and customer history (quotes, jobs, shipments).
+- Rate settings: labor, setup, machine rates, overhead, margin.
+- Purchase request list for material and tools.
+
+### 5.11 Office screens: capacity planning
+
+- Load per machine per week: planned hours (setup + run + change-over of queued jobs) against available hours from the shift calendar. Shown as bars, over 100% in red.
+- Load by machine type, so you see which kind of machine is the bottleneck.
+- Weeks-ahead view, default 8 weeks.
+- What-if: add an open quote (optionally weighted by `[win probability %]`) and see the new load.
+- Promise-date check: for a new quote, the earliest finish date given the load.
+- Overdue and at-risk jobs list.
+- Shows the effect of moving a job to another machine before you do it.
+
+### 5.12 Office screens: KPI and financial
+
+KPI dashboard (date range filter, by machine, customer, part):
+
+| KPI | Definition |
+|---|---|
+| Machine utilization | Run hours / available shift hours |
+| OEE | Availability x performance x quality, using logged run time, cycle time and scrap |
+| On-time delivery | Jobs shipped by due date / jobs shipped |
+| Setup time actual vs planned | Logged setup minutes against planned change-over |
+| Cycle time actual vs quoted | Logged run minutes per part against quote |
+| Scrap rate | Scrap parts / parts made |
+| Downtime by reason | Pareto of downtime minutes per reason |
+| Quote win rate | Won / (Won + Lost) |
+| Quote turnaround | Hours from request to quote sent |
+| Labor hours by operator | Logged hours (for scheduling, not for ranking people) |
+
+Financial screens:
+
+- Job cost: actual labor, machine time, material issued and tools used, against the quoted cost, per job.
+- Margin per job, per customer, per part, per month.
+- Revenue shipped by month and by customer.
+- Open quote value, and weighted pipeline.
+- Work in progress value (cost booked on jobs not yet shipped).
+- Late jobs and their money at risk.
+- CSV export for your accounting software.
+- Role rule: only Admin and Office roles see cost and margin. Operators never see prices or margin.
+
 ## 6. Data model (core tables)
 
 | Table | Key columns |
@@ -179,6 +287,19 @@ Rules: a job moves to Ready only when drawing, setup sheet, material and tools a
 | `user` | id, name, role, pin_hash |
 | `audit_log` | id, user_id, entity, entity_id, action, at |
 | `shift_calendar` | weekday, start, end |
+| `customer` | id, name, contact, terms_note |
+| `rate_card` | id, name, labor_rate, setup_rate, overhead_pct, margin_pct, scrap_pct, effective_from |
+| `machine_rate` | machine_id, hourly_rate, effective_from |
+| `quote` | id, number, customer_id, revision, status, lost_reason, created_by, sent_at, valid_until, job_id |
+| `quote_line` | id, quote_id, part_no, part_name, qty, cycle_min, setup_min, changeover_min, material_id, material_per_part, outside_cost, drawing_doc_id |
+| `quote_line_tool` | quote_line_id, tool_id, tool_price, tool_life_parts |
+| `quote_cost` | quote_line_id, labor, machine, material, tool, outside, overhead, margin, unit_price, total_price |
+| `purchase_request` | id, kind (material, tool), item_id, qty, quote_id, job_id, status, requested_at |
+| `labor_entry` | id, user_id, job_id, machine_id, kind (setup, run), start_at, end_at |
+| `downtime_event` | id, machine_id, job_id, reason, start_at, end_at |
+| `scrap_entry` | id, job_id, qty, reason, at, user_id |
+| `setup_step_check` | id, job_id, step_no, done_by, done_at |
+| `help_call` | id, machine_id, job_id, message, raised_at, closed_at |
 
 ## 7. Architecture
 
@@ -186,8 +307,10 @@ Rules: a job moves to Ready only when drawing, setup sheet, material and tools a
 Browser (shop PCs, tablets, TV)
         |
    FastAPI app (cnc-shop/app)
-     routers: machines, jobs, tools, material, shipping, reports, auth
-     services: scheduler (finish time), inventory, shipping
+     routers: machines, jobs, tools, material, shipping, reports, auth,
+              quotes, operator, capacity, kpi, finance
+     services: scheduler (finish time), inventory, shipping,
+               quote calculator, capacity, kpi, job costing
         |
    SQLite DB + uploads folder (cnc-shop/data)
 ```
@@ -206,7 +329,15 @@ Browser (shop PCs, tablets, TV)
 6. Material: list, lots, receive/issue.
 7. Shipping: ready to ship, shipments, packing list.
 8. Reports.
-9. Settings: machines, shifts, users.
+9. Settings: machines, shifts, users, rates.
+
+Phase 2 screens:
+
+10. Operator: login, my machine, job log in/out, status report, setup instructions, blueprint viewer, call for help.
+11. Office: quote list, quote editor, quote print view, customers, purchase requests.
+12. Office: capacity planning, what-if.
+13. Office: KPI dashboard.
+14. Office: financial (job cost, margin, revenue, pipeline, WIP).
 
 ## 9. Phased tasks
 
@@ -237,7 +368,28 @@ Each task: failing test first, then code. The test command runs from the repo ro
 
 After each task: run the full suite `python -m pytest cnc-shop/tests -q` and `python tools/nocomments.py check`.
 
-v2 tasks (not scheduled yet): downtime reasons and OEE, job costing, maintenance schedule, barcode and QR scanning, late alerts, quotes and customers.
+### Phase 2 tasks: quoting, operator screens, office screens
+
+Start after T20 passes. Same rule: failing test first.
+
+| ID | Task | Test command |
+|---|---|---|
+| T21 | Customers and rate settings (labor, setup, machine, overhead, margin, scrap), no default values | `python -m pytest cnc-shop/tests/test_rates.py -q` |
+| T22 | Quote calculator service: pure cost functions and quantity breaks | `python -m pytest cnc-shop/tests/test_quote_calc.py -q` |
+| T23 | Quote records: create, edit, lines, versions, status, lost reason | `python -m pytest cnc-shop/tests/test_quotes.py -q` |
+| T24 | Quote pulls material cost and tool cost per part from stock and tool masters | `python -m pytest cnc-shop/tests/test_quote_costs.py -q` |
+| T25 | Quote print view for the customer | `python -m pytest cnc-shop/tests/test_quote_print.py -q` |
+| T26 | Convert won quote to job and create purchase requests for material and tools | `python -m pytest cnc-shop/tests/test_quote_convert.py -q` |
+| T27 | Operator login (PIN) and My machine screen | `python -m pytest cnc-shop/tests/test_operator_home.py -q` |
+| T28 | Operator job log in / log out with labor time entries | `python -m pytest cnc-shop/tests/test_labor.py -q` |
+| T29 | Operator status report: parts, scrap, downtime reason, pause, help call | `python -m pytest cnc-shop/tests/test_operator_status.py -q` |
+| T30 | Operator setup instruction screen with step check-off, and blueprint viewer with revision guard | `python -m pytest cnc-shop/tests/test_operator_docs.py -q` |
+| T31 | Capacity planning service and screen: weekly load, what-if, promise date | `python -m pytest cnc-shop/tests/test_capacity.py -q` |
+| T32 | KPI service and dashboard | `python -m pytest cnc-shop/tests/test_kpi.py -q` |
+| T33 | Financial: job cost vs quote, margin, revenue, pipeline, WIP, CSV export | `python -m pytest cnc-shop/tests/test_finance.py -q` |
+| T34 | Role permissions for cost and price, plus end-to-end test quote to ship | `python -m pytest cnc-shop/tests -q` |
+
+v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, full purchase orders, automatic machine data.
 
 ## 10. Risks
 
@@ -249,6 +401,11 @@ v2 tasks (not scheduled yet): downtime reasons and OEE, job costing, maintenance
 | Data loss on a single PC | Daily backup task (T19) |
 | Scope creep from the full ERP feature list | MVP list in section 4 is the gate; extras go to v2 |
 | Old machine controls cannot supply data | Keep manual entry as the base path |
+| Wrong quotes from bad rates or cycle times | Quoted vs actual report (T33), rates versioned by date, no built-in defaults |
+| Operators see prices or margin | Role rule in T34, tested |
+| Labor clock left running at shift end | Auto logout and auto close of open labor entries at shift end, flagged for review |
+| Tablet use with dirty hands | Large buttons, PIN login, few taps |
+| Labor data used to rank people | KPI screen shows labor by operator for scheduling only, visible to Admin |
 
 ## 11. Open questions (defaults used until answered)
 
@@ -257,3 +414,7 @@ v2 tasks (not scheduled yet): downtime reasons and OEE, job costing, maintenance
 3. Shift hours? Default: A7.
 4. Do you use CAM or ERP software now that this app should import from or export to?
 5. Which customer documents or certificates must be on the shipment? Left as `[supplied by you]`.
+6. Your labor, setup and machine rates, overhead and margin? Left as placeholders (A9).
+7. Do you quote one price per quantity break, or also tooling and fixture one-time charges?
+8. Which accounting software should the CSV export match?
+9. Tablet or PC at each machine? Default: tablet browser.

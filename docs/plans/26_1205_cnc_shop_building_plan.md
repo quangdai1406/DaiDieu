@@ -2,11 +2,11 @@
 
 Summary: 20 tasks. Python: 20. Rust: 0. Python + Rust module: 0.
 
-Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05.
+Source plan: `docs/plans/2026-12-05-cnc-shop-management.md`. Date: 2026-12-05. T1 to T20 are the first build. T21 to T34 add quoting, operator screens and office screens.
 
 Defaults used: margin 5 points. Team skill, target hardware: unknown. Scorecard unchanged from the skill. Weights come from the task text only.
 
-Python total per point of weight: 32. Rust: 29. A task goes to Rust only if Rust leads by more than 5. No task came close. No task has a part that needs top weight on speed, memory safety or error handling, so no Rust module is named.
+A task goes to Rust only if Rust leads by more than 5. No task came close. No task has a part that needs top weight on speed, memory safety or error handling, so no Rust module is named.
 
 ## T1 - Project skeleton
 
@@ -158,6 +158,6 @@ None. No task uses Python + Rust module.
 - Target hardware for the shop PC: unknown.
 - Owner of each task: unknown.
 - Due dates per task: unknown.
-- Later phase (automatic machine data, MTConnect or FOCAS): language not assigned, since it is not in the 20 tasks. Is a Rust data reader wanted there?
+- Later phase (automatic machine data, MTConnect or FOCAS) is not in the task list, so it has no language. Is a Rust data reader wanted there?
 
 Not verified: scorecard values are the user's judgment, not benchmarks. Weights are my reading of each task. Nothing was run or measured.
