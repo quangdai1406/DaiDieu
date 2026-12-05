@@ -410,7 +410,7 @@ A task goes to Rust only if Rust leads by more than 5. No task came close. No ta
 ## T58 - License by machine count
 
 - Language: Python
-- Why: Signature check and a counter. Mature Python crypto libraries exist.
+- Why: Signature check, end date and a counter. Mature Python crypto libraries exist.
 - Scores: Python 79, Rust 68
 - Details from the original plan: owner unknown. Plan date 2026-12-05. Dependencies: not stated in the plan (tasks are listed in build order). Test command: see the plan, section 9.
 

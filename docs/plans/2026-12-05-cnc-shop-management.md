@@ -23,7 +23,7 @@ One web app that runs a CNC shop with 9 machines and 5 people. The owner, schedu
 | A9 | All rates are placeholders you enter in Settings: `[shop labor rate]`, `[setup labor rate]`, `[machine hourly rate per machine]`, `[overhead %]`, `[margin %]`, `[scrap allowance %]`. The app ships with no rate values. |
 | A10 | Operators log in at shop-floor tablets or PCs with a PIN (badge scan later). Office users log in with a password. |
 | A11 | The app includes its own accounting (section 5.13): invoices, payments, vendor bills, purchase orders, expenses, general ledger, financial statements. You have no accounting software. |
-| A13 | Your shop: 9 machines, 5 people. These are settings, not built in. Machines and people are configurable for any shop (5.14). Capacity planning counts both machine hours and people hours (5.11). |
+| A13 | Your shop: 9 machines (4 lathes, 5 vertical mills), 5 people. These are settings, not built in. Machines and people are configurable for any shop (5.14). Capacity planning counts both machine hours and people hours (5.11). |
 | A14 | Overhead and margin are low. Quotes show cost to the cent, warn below a margin floor `[minimum margin %]`, and never hide a loss. |
 | A15 | Fixtures are optional per quote line. Most jobs have none. A fixture is a one-time cost, charged to the customer or absorbed, and reusable on repeat jobs. |
 | A16 | Accounting basis: accrual (answered). Chart of accounts, sales tax and fiscal year start are settings you or your accountant enter. No tax rates or account numbers are built in. A CPA should review the setup before you rely on the books. |
@@ -31,7 +31,8 @@ One web app that runs a CNC shop with 9 machines and 5 people. The owner, schedu
 | A18 | The app will be sold to other machine shops. Each shop runs its own install on its own computer (answered). Each company has its own settings and database file, so data never mixes. One code base. A hosted version is a later step. |
 | A19 | Nothing shop-specific is hard coded: machine count, machine types, people, roles, shifts, units (inch or metric), currency, date format, tax rules, accounts. Defaults come from a setup wizard and demo data. |
 | A20 | Unattended time is not a fixed setting. It is computed per job from cavities per load, loads that can be staged, and cycle time (5.15). |
-| A22 | Price is by machine count (answered). A signed license key sets how many active machines a shop may have. Price tiers are `[your price list]`. No prices are built in or invented here. |
+| A22 | Price is by machine count: $10 per active machine per month (your decision). A signed license key sets how many active machines a shop may have and how long it is valid. The price is not built into the app code. It lives in your own sales records and the key. Minimum monthly fee and annual discount: `[your choice]`. |
+| A24 | 30-day free trial (your proposal). A trial key works with all features and a machine limit `[trial machine limit]`. At expiry the app becomes read-only: data stays visible and exportable, nothing is deleted. Entering a paid key restores full use. |
 | A23 | Your shop: the longest safe unattended time is 4 hours (240 minutes), set as the default limit on each of your machines. Other shops set their own per machine. |
 | A21 | Selling software means license terms, support and tax or accounting rules per country. Those are outside this plan and need your own legal and accounting advice. |
 | A12 | Quotes are for the shop's own use and a printable PDF for the customer. No customer portal. |
@@ -375,7 +376,7 @@ Company settings:
 
 Machine configuration (add, edit, retire, any count):
 
-- Name, make, model, type (mill, lathe, 5-axis, swiss, other `[your list]`), control, axes.
+- Name, make, model, type (for example lathe, vertical mill, horizontal mill, 5-axis, swiss, other `[your list]`; your shop uses 4 lathes and 5 vertical mills), control, axes.
 - Capabilities and limits: work envelope, spindle, bar feeder or pallet changer, number of pallets or bar length, tool pocket count, maximum unattended hours `[set per machine]`.
 - Hourly machine rate, shifts it works, cell or group, display order and color.
 - Status workflow can be edited (add a state like "Waiting for inspection").
@@ -392,7 +393,8 @@ People configuration (any number of people):
 Multi-company:
 
 - One database file and one uploads folder per company. No shared data.
-- A license key per company, checked offline on the shop's own computer, that sets the company name and the number of active machines allowed (price by machine count, A22).
+- A license key per company, checked offline on the shop's own computer, that sets the company name, the number of active machines allowed, and the end date (price by machine count, A22; trial, A24).
+- Renewal: a monthly or annual key you issue, or an automatic renewal when the app is online, with a grace period `[days]`. Payment is collected by you outside the app, using your own invoices.
 - Adding a machine past the licensed count is blocked with a clear message and a link to upgrade. Retired machines do not count. Existing data stays readable and the app never deletes data when a license ends.
 - Upgrade means entering a new key. No internet needed to run.
 - Backup and restore per company.
@@ -615,7 +617,7 @@ Start after T47 passes. Do T50 early if quoting is built first, since quotes and
 | T55 | Company settings, units, currency, date format, setup wizard | `python -m pytest cnc-shop/tests/test_company_settings.py -q` |
 | T56 | One database and uploads folder per company, license key, per-company backup and restore, data export | `python -m pytest cnc-shop/tests/test_multi_company.py -q` |
 | T57 | CSV import for machines, customers, materials, tools, vendors; demo data and wipe | `python -m pytest cnc-shop/tests/test_import_demo.py -q` |
-| T58 | License by machine count: signed key checked offline, active-machine limit, block adding past the limit, retired machines do not count, data kept readable after expiry | `python -m pytest cnc-shop/tests/test_license.py -q` |
+| T58 | License by machine count: signed key checked offline, active-machine limit, end date, 30-day trial key, grace period, read-only mode after expiry, block adding past the limit, retired machines do not count, data kept readable and exportable | `python -m pytest cnc-shop/tests/test_license.py -q` |
 | T59 | Two-company test: a 3-machine 2-person shop and a 20-machine 30-person shop, different tax and units, no data mixing | `python -m pytest cnc-shop/tests -q` |
 
 v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, late alerts, payroll, bank feed import, automatic machine data, hosted multi-company version, more languages.
@@ -634,6 +636,7 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 | People cannot cover all machines | People-hours capacity view and computed attended time from cavities (5.11, 5.15) |
 | One shop's numbers leak into another company's install | Per-company database, no shop values in code, T58 tests two companies |
 | Tax rules differ by country and change | Tax engine is all settings with effective dates (5.13); each buyer's accountant reviews setup (A21) |
+| $10 per machine may not cover support for small shops | Minimum monthly fee, annual billing, written install guide, wizard and demo data to cut support time. Track support hours per customer for the first 10 customers. |
 | License key bypassed or lost | Signed key checked offline, easy re-issue by you, no data ever locked or deleted |
 | Support load when selling to other shops | Setup wizard, CSV import, demo data, written install and backup guide |
 | Cavity and unattended assumptions are wrong for a job | Limits shown on the quote, logged actuals feed the next quote |
@@ -659,6 +662,6 @@ v2 tasks (not scheduled yet): maintenance schedule, barcode and QR scanning, lat
 9. Tablet or PC at each machine? Default: tablet browser.
 10. How many of the 5 people run machines, and how many do office, shipping and inspection?
 11. Per machine: bar feeder, pallet changer or robot, and the longest safe unattended time? (Entered as machine settings. Cavities per job set the rest, 5.15.)
-13. Selling: answered. Own install per shop, priced by machine count (A18, A22). Still needed: your price tiers, and whether a trial or demo period is wanted.
+13. Selling: answered. Own install per shop, $10 per machine per month, 30-day trial (A18, A22, A24). Still needed: minimum monthly fee, annual discount, renewal method, grace days, trial machine limit.
 14. Unattended limit: answered, 4 hours (A23). Still needed: which machines have a bar feeder, pallet changer or robot, since staged loads set the real unattended time.
 12. Do you pay by payroll service? (Payroll is out of scope, A17.)
